@@ -1,0 +1,32 @@
+{
+  "name": "Tripzilla Companion",
+  "short_name": "Tripzilla",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f141c",
+  "theme_color": "#0f141c",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "version": "2.0.0-beta1",
+  "description": "Tripzilla Companion — frontend público sem dados pessoais; dados privados são carregados do Supabase após autenticação.",
+  "id": "./",
+  "scope": "./",
+  "orientation": "any",
+  "categories": [
+    "travel",
+    "lifestyle",
+    "utilities"
+  ]
+}

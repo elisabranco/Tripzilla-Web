@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+<meta content="#f6f3ef" name="theme-color"/>
+<meta content="Tripzilla — seu companheiro de viagem" name="description"/>
+
+<title>Tripzilla Companion — 2.0.0 Beta</title>
+<link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet" /><link href="css/styles.css?v=2.0.0-beta1" rel="stylesheet"/><meta content="2.0.0-beta1" name="tripzilla-version"/><link rel="manifest" href="manifest.webmanifest"/><link rel="apple-touch-icon" href="assets/icon-192.png?v=2.0.0-beta1"/></head>
+<body>
+<div class="desktop-layout">
+<aside aria-label="Navegação lateral" class="desktop-sidebar">
+<button aria-label="Ir para o início" class="sidebar-logo-button" data-view="home" type="button">
+<img alt="Tripzilla — Seu companheiro de viagem" src="assets/logo-v187.png?v=1.9.25"/>
+</button>
+<nav class="sidebar-nav">
+<button class="sidebar-nav-btn active" data-view="home"><span>⌂</span>Início</button>
+<button class="sidebar-nav-btn" data-view="pretrip"><span>◷</span>Pré-viagem</button>
+<button class="sidebar-nav-btn" data-view="trip"><span>✈</span>Viagem</button>
+<button class="sidebar-nav-btn" data-view="vault"><span>▣</span>Reservas &amp; docs</button>
+<button class="sidebar-nav-btn" data-nav="trip" data-trip-target="checklist"><span>☑</span>Checklist</button>
+<button class="sidebar-nav-btn" data-view="today"><span>▣</span>Roteiro</button>
+<button class="sidebar-nav-btn" data-nav="trip" data-trip-target="budget"><span>▤</span>Orçamento</button>
+<button class="sidebar-nav-btn" data-view="collections"><span>☆</span>Coleções</button>
+<button class="sidebar-nav-btn" data-view="map"><span>⌖</span>Mapa</button>
+<button class="sidebar-nav-btn" data-view="summary"><span>✦</span>Resumo final</button>
+</nav>
+<nav class="sidebar-nav sidebar-nav-secondary"><button class="sidebar-nav-btn" data-nav="trip" data-trip-target="editor" type="button"><span>✎</span> Editar viagem</button>
+<button class="sidebar-nav-btn" data-modal="settings"><span>⚙</span>Configurações</button>
+<button class="sidebar-nav-btn" data-nav="trip" data-trip-target="backup"><span>☁</span>Backup &amp; Sync</button>
+</nav>
+<div class="traveler-profile"><span>EG</span><div><b>Viajante</b><small>Tripzilla · v2.0 beta</small></div></div>
+</aside>
+<div class="app-shell">
+<header class="brandbar mobile-brandbar">
+<button aria-label="Menu" class="icon-btn" type="button">☰</button>
+<button class="mobile-logo-button" data-view="home" type="button"><img alt="Tripzilla" src="assets/logo-v187.png?v=1.9.25"/></button>
+<button aria-label="Instalar app" class="icon-btn hidden" id="installBtn" type="button">↓</button>
+<button aria-label="Alternar tema" class="icon-btn theme-toggle" type="button">☾</button><button aria-label="Abrir central de alertas" class="icon-btn" data-modal="alerts" type="button">♢<i>3</i></button>
+</header>
+<header class="desktop-topbar">
+<div><h1 id="topGreeting">Olá, Viajante! <span>👋</span></h1><p id="topIntro">Vamos fazer dessa viagem uma lembrança inesquecível!</p></div>
+<div class="desktop-topbar-actions"><button class="theme-toggle theme-toggle-desktop" type="button" aria-label="Alternar tema">☾ Tema escuro</button><span class="date-pill" id="topDateRange">▣   Entre para carregar sua viagem</span><button aria-label="Abrir central de alertas" class="notification-button" data-modal="alerts">♢<i>3</i></button></div>
+</header>
+<main>
+<section class="view active" id="homeView">
+<article class="journey-hero card journey-hero-v15">
+<header class="journey-heading">
+<div class="journey-badges"><span class="trip-badge" id="tripBadge">🧳 SUA VIAGEM</span><span class="journey-edition-badge">JOURNEY EDITION · 1.9.25</span></div>
+<h1 id="tripTitle">Entre para carregar sua viagem <small>☁</small></h1>
+<p id="tripDateRange">🗓️ Dados privados após o login</p>
+</header>
+<section aria-label="Resumo visual da viagem" class="journey-scene journey-scene-v15">
+<div aria-label="Contagem regressiva para a viagem" class="countdown-ring countdown-ring-v15">
+<div><span>FALTAM</span><strong id="daysLeft">—</strong><span>DIAS</span><small id="countdownTarget">Aguardando login</small></div>
+</div>
+<section class="journey-destinations" aria-label="Próximos destinos">
+<div class="journey-destinations-head"><h2>PRÓXIMOS DESTINOS <i></i></h2><button type="button" data-view="collections">Ver todos ›</button></div>
+<div class="journey-stamp-carousel" id="journeyStampCarousel">
+<button class="stamp-carousel-arrow prev" type="button" aria-label="Selos anteriores">‹</button>
+<div class="journey-stamp-viewport"><div class="journey-stamp-track">
+<button class="journey-stamp-card" type="button" data-stamp-day="1"><img src="assets/day-stamps-approved/day-01.png" alt="Selo oficial do dia 1"><span>Dia 1</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="2"><img src="assets/day-stamps-approved/day-02.png" alt="Selo oficial do dia 2"><span>Dia 2</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="3"><img src="assets/day-stamps-approved/day-03.png" alt="Selo oficial do dia 3"><span>Dia 3</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="4"><img src="assets/day-stamps-approved/day-04.png" alt="Selo oficial do dia 4"><span>Dia 4</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="5"><img src="assets/day-stamps-approved/day-05.png" alt="Selo oficial do dia 5"><span>Dia 5</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="6"><img src="assets/day-stamps-approved/day-06.png" alt="Selo oficial do dia 6"><span>Dia 6</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="7"><img src="assets/day-stamps-approved/day-07.png" alt="Selo oficial do dia 7"><span>Dia 7</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="8"><img src="assets/day-stamps-approved/day-08.png" alt="Selo oficial do dia 8"><span>Dia 8</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="9"><img src="assets/day-stamps-approved/day-09.png" alt="Selo oficial do dia 9"><span>Dia 9</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="10"><img src="assets/day-stamps-approved/day-10.png" alt="Selo oficial do dia 10"><span>Dia 10</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="11"><img src="assets/day-stamps-approved/day-11.png" alt="Selo oficial do dia 11"><span>Dia 11</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="12"><img src="assets/day-stamps-approved/day-12.png" alt="Selo oficial do dia 12"><span>Dia 12</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="13"><img src="assets/day-stamps-approved/day-13.png" alt="Selo oficial do dia 13"><span>Dia 13</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="14"><img src="assets/day-stamps-approved/day-14.png" alt="Selo oficial do dia 14"><span>Dia 14</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="15"><img src="assets/day-stamps-approved/day-15.png" alt="Selo oficial do dia 15"><span>Dia 15</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="16"><img src="assets/day-stamps-approved/day-16.png" alt="Selo oficial do dia 16"><span>Dia 16</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="17"><img src="assets/day-stamps-approved/day-17.png" alt="Selo oficial do dia 17"><span>Dia 17</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="18"><img src="assets/day-stamps-approved/day-18.png" alt="Selo oficial do dia 18"><span>Dia 18</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="19"><img src="assets/day-stamps-approved/day-19.png" alt="Selo oficial do dia 19"><span>Dia 19</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="20"><img src="assets/day-stamps-approved/day-20.png" alt="Selo oficial do dia 20"><span>Dia 20</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="21"><img src="assets/day-stamps-approved/day-21.png" alt="Selo oficial do dia 21"><span>Dia 21</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="22"><img src="assets/day-stamps-approved/day-22.png" alt="Selo oficial do dia 22"><span>Dia 22</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="23"><img src="assets/day-stamps-approved/day-23.png" alt="Selo oficial do dia 23"><span>Dia 23</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="24"><img src="assets/day-stamps-approved/day-24.png" alt="Selo oficial do dia 24"><span>Dia 24</span></button>
+<button class="journey-stamp-card" type="button" data-stamp-day="25"><img src="assets/day-stamps-approved/day-25.png?v=1.9.25" alt="Selo oficial do dia 25"><span>Dia 25</span></button>
+</div></div>
+<button class="stamp-carousel-arrow next" type="button" aria-label="Próximos selos">›</button>
+<div class="journey-carousel-dots" aria-hidden="true"><i class="active"></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+</section>
+<div class="journey-mascot-wrap"><img alt="Godzuki, guia de viagem da Tripzilla" class="journey-mascot" src="assets/godzuki.png?v=2.0.0-beta1"/></div>
+<div class="journey-speech" id="godzukiTip">Tripzilla sugere revisar o roteiro completo e confirmar os ingressos prioritários.</div>
+</section>
+</article>
+<article class="fuji-card card" id="fujiCard" aria-live="polite">
+  <div class="fuji-card-head">
+    <div>
+      <p class="eyebrow">CONDIÇÕES EM TEMPO REAL</p>
+      <h2>🗻 Monte Fuji</h2>
+      <p id="fujiUpdated">Atualizando visibilidade e clima…</p>
+    </div>
+    <button class="fuji-refresh" id="fujiRefresh" type="button" aria-label="Atualizar condições do Monte Fuji">↻</button>
+  </div>
+  <div class="fuji-status" id="fujiStatus">
+    <div class="fuji-score neutral"><strong>—</strong><span>/10</span></div>
+    <div><small>MELHOR JANELA</small><h3 id="fujiBestWindow">Carregando…</h3><p id="fujiRecommendation">Buscando a previsão mais recente.</p></div>
+  </div>
+  <div class="fuji-sides">
+    <section><div><span>🌅 Norte</span><small>Kawaguchiko</small></div><p>Manhã <b id="fujiNorthAm">—</b></p><p>Tarde <b id="fujiNorthPm">—</b></p></section>
+    <section><div><span>🌤️ Sul</span><small>Hakone</small></div><p>Manhã <b id="fujiSouthAm">—</b></p><p>Tarde <b id="fujiSouthPm">—</b></p></section>
+  </div>
+  <div class="fuji-weather" id="fujiWeather">
+    <span>🌡️ <b id="fujiTemp">—</b></span><span>☁️ <b id="fujiCloud">—</b></span><span>🌬️ <b id="fujiWind">—</b></span><span>🌧️ <b id="fujiRain">—</b></span>
+  </div>
+  <div class="fuji-forecast" id="fujiForecast"></div>
+  <div class="fuji-actions">
+    <a href="https://isfujivisible.com/pt" target="_blank" rel="noopener">Ver previsão detalhada ↗</a>
+    <a href="https://www.fuji-san.info/en/" target="_blank" rel="noopener">Comparar índice ↗</a>
+  </div>
+  <p class="fuji-source" id="fujiSource">Fonte: previsão meteorológica e índices públicos de visibilidade.</p>
+</article>
+<section class="home-primary-grid">
+<article aria-label="Preparativos da viagem" class="prep-card card">
+<div class="prep-title-row">
+<h2>PREPARATIVOS</h2>
+<strong class="prep-percent" id="homePercent">0%</strong>
+</div>
+<div class="prep-progress"><i id="homeProgressBar"></i></div>
+<div class="prep-meta-row">
+<span><b id="homeDone">0</b> de <b id="homeTotal">0</b> tarefas concluídas</span>
+<button class="pill-btn" data-nav="trip" data-trip-target="checklist" type="button">Ver checklist →</button>
+</div>
+<div class="next-action">
+<span class="round-icon">🗓️</span>
+<div><small>PRÓXIMA AÇÃO</small><b id="nextActionTitle">Entrar na nuvem</b><em id="nextActionNote">Faça login para carregar seus dados privados.</em></div>
+<button class="primary-btn" data-nav="trip" data-trip-target="checklist" type="button">Ver detalhes →</button>
+</div>
+</article>
+<article class="flight-summary card">
+<div class="card-title-row"><h2><span class="title-icon blue">✈</span> VOOS</h2><button class="pill-btn" data-nav="trip" data-trip-target="reservations" type="button">Ver detalhes →</button></div>
+<div class="flight-detail-row" data-flight-key="outbound">
+<div class="flight-label"><small>IDA · —</small></div>
+<div class="flight-route-large"><b>—</b><i>→</i><b>—</b></div>
+<div class="flight-times"><span>—</span><span>—</span></div>
+<div class="flight-code"><b>—</b><small>Carregado após login</small></div>
+</div>
+<div class="flight-detail-row return-flight" data-flight-key="return">
+<div class="flight-label"><small>VOLTA · —</small></div>
+<div class="flight-route-large"><b>—</b><i>→</i><b>—</b></div>
+<div class="flight-times"><span>—</span><span>—</span></div>
+<div class="flight-code"><b>—</b><small>Carregado após login</small></div>
+</div>
+</article>
+</section>
+<article class="reservations-strip card">
+<div class="card-title-row"><h2><span class="title-icon">▣</span> RESERVAS CONFIRMADAS <em>0 reservas</em></h2><button class="pill-btn" data-nav="trip" data-trip-target="reservations" type="button">Ver todas →</button></div>
+<div class="reservation-stats">
+<div><span>▰</span><p>Hospedagens<b>8</b></p></div>
+<div><span>✈</span><p>Voos<b>0</b></p></div>
+<div><span>★</span><p>Atividades<b>4</b></p></div>
+<div><span>▤</span><p>Transportes<b>3</b></p></div>
+<div><span>◆</span><p>Ingressos<b>5</b></p></div>
+</div>
+</article>
+
+<section class="v18-hub-grid" aria-label="Novos recursos da versão 1.8">
+  <button class="v18-hub-card pretrip" data-view="pretrip" type="button">
+    <span class="v18-hub-icon">◷</span><div><small>ANTES DO EMBARQUE</small><b>Central pré-viagem</b><p><strong id="homeV18Countdown">— dias</strong> para organizar as prioridades.</p></div><i>›</i>
+  </button>
+  <button class="v18-hub-card vault" data-view="vault" type="button">
+    <span class="v18-hub-icon">▣</span><div><small>TUDO EM UM LUGAR</small><b>Reservas e documentos</b><p><strong id="homeV18VaultPending">— pendências</strong> na sua central.</p></div><i>›</i>
+  </button>
+  <button class="v18-hub-card summary" data-view="summary" type="button">
+    <span class="v18-hub-icon">✦</span><div><small>MEMÓRIA DA JORNADA</small><b>Resumo da viagem</b><p><strong id="homeV18SummaryProgress">0%</strong> da aventura registrada.</p></div><i>›</i>
+  </button>
+</section>
+<section class="home-secondary-grid">
+<article class="today-card card">
+<div class="section-head compact"><h2>Próximo dia do roteiro</h2><button class="text-btn" data-nav="today" type="button">Abrir roteiro ›</button></div>
+<p class="day-location"><span>●</span> Dia <strong id="heroDayNumber">1</strong> de 25 · <b id="heroCity">Brasil</b></p>
+<div class="timeline" id="homeTimeline"></div>
+<button class="route-link" data-nav="today" type="button">☷ Ver roteiro completo</button>
+</article>
+<div class="home-quick-column">
+<section aria-label="Resumo da viagem" class="metric-grid">
+<article class="metric-card"><span class="metric-icon shoe">◒</span><div><strong>25</strong><small>dias de viagem</small></div></article>
+<article class="metric-card"><span class="metric-icon stamp">♟</span><div><strong id="stampCount">0/120</strong><small>carimbos</small></div></article>
+<article class="metric-card"><span class="metric-icon star">★</span><div><strong id="discoveryCount">0/5</strong><small>descobertas</small></div></article>
+<article class="metric-card"><span class="metric-icon weather">✈</span><div><strong>0</strong><small>voos cadastrados</small></div></article>
+</section>
+<div class="section-head shortcut-heading"><h2>Atalhos</h2><button class="text-btn" type="button">Editar</button></div>
+<section class="shortcut-grid">
+<button class="shortcut" data-modal="bathroom" type="button"><span class="blue">🚻</span><b>Banheiro<br/>agora</b></button>
+<button class="shortcut" data-modal="explorer" type="button"><span class="green">🧭</span><b>Modo<br/>Explorador</b></button>
+<button class="shortcut" data-modal="photo" type="button"><span class="orange">📷</span><b>Dicas de<br/>fotografia</b></button>
+<button class="shortcut" data-nav="collections" type="button"><span class="red">♟</span><b>Carimbos e<br/>Goshuin</b></button>
+<button class="shortcut" data-modal="wishlist" type="button"><span class="purple">♥</span><b>Wishlist</b></button>
+<button class="shortcut" data-modal="rain" type="button"><span class="blue">☂</span><b>Chuva?<br/><small>Ver opções</small></b></button>
+</section>
+<aside class="godzuki-nudge godzuki-nudge-card" aria-live="polite"><img alt="Godzuki" src="assets/godzuki.png?v=2.0.0-beta1"/><div><b>Dica do Tripzilla</b><p id="nudgeText">Tem uma descoberta no caminho!</p></div></aside>
+</div>
+</section>
+</section>
+
+<section class="view" id="pretripView">
+  <header class="v18-page-hero pretrip-hero">
+    <div><p class="eyebrow">CENTRAL PRÉ-VIAGEM</p><h1>Preparar sem esquecer nada</h1><p>Contagem regressiva, prioridades e documentos essenciais reunidos em uma tela.</p></div>
+    <img src="assets/godzuki-carousel/12-planejador.png?v=1.9.25" alt="Godzuki planejador" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'">
+  </header>
+  <section class="pretrip-top-grid">
+    <article class="pretrip-countdown-card card">
+      <div class="pretrip-phase"><span id="pretripPhaseIcon">🧭</span><div><small>FASE ATUAL</small><b id="pretripPhase">Planejamento</b></div></div>
+      <div class="pretrip-countdown-units">
+        <div><strong id="pretripMonths">—</strong><span>meses</span></div>
+        <div><strong id="pretripWeeks">—</strong><span>semanas</span></div>
+        <div><strong id="pretripDays">—</strong><span>dias</span></div>
+        <div><strong id="pretripHours">—</strong><span>horas</span></div>
+      </div>
+      <p id="pretripCountdownText">Calculando a contagem regressiva…</p>
+    </article>
+    <article class="pretrip-readiness-card card">
+      <div class="v18-score-ring" id="pretripScoreRing"><div><strong id="pretripScore">0%</strong><span>preparado</span></div></div>
+      <div><p class="eyebrow">PRONTIDÃO</p><h2 id="pretripScoreTitle">Começando a organizar</h2><p id="pretripScoreText">Checklist, documentos e reservas formam esta pontuação.</p></div>
+    </article>
+  </section>
+  <section class="pretrip-main-grid">
+    <article class="v18-panel card">
+      <div class="card-title-row"><div><p class="eyebrow">PRÓXIMOS PASSOS</p><h2>Tarefas essenciais</h2></div><button class="pill-btn" data-nav="trip" data-trip-target="checklist" type="button">Checklist completo →</button></div>
+      <div class="pretrip-critical-list" id="pretripCriticalList"></div>
+    </article>
+    <article class="v18-panel card">
+      <div class="card-title-row"><div><p class="eyebrow">CALENDÁRIO</p><h2>Prazos importantes</h2></div></div>
+      <div class="pretrip-deadline-list" id="pretripDeadlineList"></div>
+    </article>
+  </section>
+  <section class="pretrip-bottom-grid">
+    <article class="v18-panel card">
+      <div class="card-title-row"><div><p class="eyebrow">CENTRAL DE VIAGEM</p><h2>Reservas que pedem atenção</h2></div><button class="pill-btn" data-view="vault" type="button">Abrir central →</button></div>
+      <div id="pretripVaultList" class="pretrip-vault-list"></div>
+    </article>
+    <article class="pretrip-godzuki-card card">
+      <img src="assets/godzuki-carousel/12-planejador.png?v=1.9.25" alt="Godzuki planejador" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'">
+      <div><p class="eyebrow">RECOMENDAÇÃO DO GODZUKI</p><h2 id="pretripGodzukiTitle">Uma etapa de cada vez</h2><p id="pretripGodzukiText">Comece pelo que tem prazo e deixe o restante organizado para revisar depois.</p></div>
+    </article>
+  </section>
+</section>
+
+<section class="view" id="vaultView">
+  <header class="v18-page-hero vault-hero">
+    <div><p class="eyebrow">JOURNEY VAULT</p><h1>Reservas e documentos</h1><p>Códigos, datas, links e observações importantes salvos localmente neste navegador.</p></div>
+    <img src="assets/godzuki-carousel/02-guia-do-japao.png?v=1.9.25" alt="Godzuki guia do Japão" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'">
+  </header>
+  <section class="vault-metrics">
+    <article><span>▣</span><div><small>Total</small><strong id="vaultTotal">0</strong></div></article>
+    <article><span>✓</span><div><small>Confirmados</small><strong id="vaultConfirmed">0</strong></div></article>
+    <article><span>◷</span><div><small>Pendentes</small><strong id="vaultPending">0</strong></div></article>
+    <article><span>!</span><div><small>Próximos 60 dias</small><strong id="vaultUrgent">0</strong></div></article>
+  </section>
+  <section class="vault-layout">
+    <article class="vault-form-card card">
+      <div><p class="eyebrow">NOVO ITEM</p><h2>Adicionar à central</h2><p>Cadastre somente os dados necessários para consultar rapidamente durante a viagem.</p></div>
+      <form id="vaultForm" class="vault-form">
+        <label class="vault-span-2">Nome<input id="vaultTitle" required placeholder="Ex.: Ingresso da atração"></label>
+        <label>Categoria<select id="vaultType"><option>Voo</option><option>Hotel</option><option>Ingresso</option><option>Documento</option><option>Seguro</option><option>Transporte</option><option>Outro</option></select></label>
+        <label>Status<select id="vaultStatus"><option value="pending">Pendente</option><option value="planned">Planejado</option><option value="confirmed">Confirmado</option><option value="completed">Concluído</option></select></label>
+        <label>Data<input id="vaultDate" type="date"></label>
+        <label>Referência / código<input id="vaultReference" placeholder="Opcional"></label>
+        <label class="vault-span-2">Link<input id="vaultLink" type="url" placeholder="https://..."></label>
+        <label class="vault-span-2">Observações<textarea id="vaultNotes" rows="3" placeholder="Horário, endereço, regras ou lembretes"></textarea></label>
+        <button class="primary-btn vault-span-2" type="submit">Salvar item</button>
+      </form>
+      <p class="vault-privacy-note">🔒 Os dados ficam no armazenamento local deste navegador. Evite registrar senhas ou números completos de cartão.</p>
+    </article>
+    <section class="vault-list-column">
+      <div class="vault-toolbar card">
+        <div class="vault-filters" id="vaultFilters"><button class="active" data-vault-filter="all" type="button">Todos</button><button data-vault-filter="pending" type="button">Pendentes</button><button data-vault-filter="confirmed" type="button">Confirmados</button><button data-vault-filter="Documento" type="button">Documentos</button></div>
+        <button class="pill-btn" id="vaultExport" type="button">Exportar central ↓</button>
+      </div>
+      <div id="vaultList" class="vault-list"></div>
+    </section>
+  </section>
+</section>
+
+<section class="view" id="summaryView">
+  <header class="summary-hero card">
+    <div class="summary-hero-copy"><p class="eyebrow">JOURNEY RECAP</p><h1>Uma viagem para lembrar</h1><p id="summaryHeroText">Seu resumo cresce conforme atividades, memórias, coleções e gastos são registrados.</p><div class="summary-actions"><button class="primary-btn" id="summaryExport" type="button">Baixar resumo</button><button class="secondary-btn" id="summaryCopy" type="button">Copiar texto</button></div></div>
+    <div class="summary-hero-art"><img class="summary-stamp" src="assets/day-stamps-approved/day-25.png?v=1.9.25" alt="Selo do retorno ao Brasil"><img class="summary-mascot" src="assets/godzuki-carousel/15-viagem-concluida.png?v=2.0.0-beta1" alt="Godzuki celebrando a viagem concluída" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'"></div>
+  </header>
+  <section class="summary-metric-grid">
+    <article><span>▣</span><strong id="summaryDays">25</strong><small>dias de roteiro</small></article>
+    <article><span>✓</span><strong id="summaryActivities">0</strong><small>atividades concluídas</small></article>
+    <article><span>▧</span><strong id="summaryMemories">0</strong><small>memórias registradas</small></article>
+    <article><span>☆</span><strong id="summaryCollections">0</strong><small>itens colecionados</small></article>
+    <article><span>¥</span><strong id="summarySpent">¥0</strong><small>gastos registrados</small></article>
+  </section>
+  <section class="summary-main-grid">
+    <article class="v18-panel card"><div class="card-title-row"><div><p class="eyebrow">PROGRESSO DA JORNADA</p><h2>O que já ganhou vida</h2></div><span class="progress-pill" id="summaryOverall">0%</span></div><div id="summaryProgressList" class="summary-progress-list"></div></article>
+    <article class="v18-panel card"><div><p class="eyebrow">ROTA</p><h2>Lugares da aventura</h2></div><div id="summaryRouteChips" class="summary-route-chips"></div><div class="summary-favorite-day"><small>DIA COM MAIS CONQUISTAS</small><b id="summaryFavoriteDay">Ainda por descobrir</b><p id="summaryFavoriteDayNote">Conclua atividades para revelar o destaque.</p></div></article>
+  </section>
+  <section class="summary-bottom-grid">
+    <article class="v18-panel card"><div class="card-title-row"><div><p class="eyebrow">DIÁRIO DE BORDO</p><h2>Últimas memórias</h2></div><button class="pill-btn" data-view="memories" type="button">Abrir diário →</button></div><div id="summaryMemoryHighlights" class="summary-memory-highlights"></div></article>
+    <article class="summary-quote-card card"><img src="assets/godzuki-carousel/15-viagem-concluida.png?v=2.0.0-beta1" alt="Godzuki celebrando" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'"><blockquote>“Cada selo marca um lugar. Cada memória transforma a viagem em história.”</blockquote><span>Tripzilla Companion</span></article>
+  </section>
+</section>
+
+<section class="view" id="todayView">
+<div class="screen-head">
+<div><p class="eyebrow">ROTEIRO COMPLETO</p><h2>Os 25 dias da aventura</h2></div>
+<button aria-label="Buscar" class="icon-btn" id="todaySearchButton" type="button">⌕</button>
+</div>
+<input class="search hidden" id="searchInput" placeholder="Buscar atração, cidade, hotel ou transporte" type="search"/>
+<div aria-label="Selecionar dia" class="day-picker" id="dayPicker"></div>
+<div class="day-overview">
+<div><p class="eyebrow" id="selectedDate">03/02 · Qua</p><h2 id="selectedTitle">Asakusa + Skytree</h2><p id="selectedSub">Tóquio · 1º dia completo</p></div>
+<span class="weather-chip">☀ 6°C / 15°C</span>
+</div>
+<div id="selectedDayDetail"></div>
+<div class="section-head compact"><h2>Todos os dias</h2><button class="text-btn" id="collapseAll" type="button">Recolher</button></div>
+<div class="filter-row" id="filters">
+<button class="filter active" data-filter="all">Todos</button>
+<button class="filter" data-filter="tokyo">Tóquio</button>
+<button class="filter" data-filter="mountains">Alpes</button>
+<button class="filter" data-filter="kansai">Kansai</button>
+<button class="filter" data-filter="cats">Gatos</button>
+</div>
+<div class="days-list" id="daysList"></div>
+</section>
+<section class="view" id="exploreView">
+<div class="screen-head"><div><p class="eyebrow">PERTO DE VOCÊ</p><h2>Explorar</h2></div><button class="icon-btn" type="button">⌕</button></div>
+<div class="layer-row">
+<button class="layer active"><span>⛩</span>Atrações</button><button class="layer"><span>🍜</span>Comida</button><button class="layer"><span>🚻</span>Banheiros</button><button class="layer"><span>♟</span>Carimbos</button><button class="layer"><span>◉</span>Bueiros</button>
+</div>
+<article class="map-card">
+<div class="map-grid"></div>
+<span class="map-label l1">HIGASHIYAMA</span><span class="map-label l2">GION</span>
+<button class="pin p1 red">⛩</button><button class="pin p2 purple">🚻</button><button class="pin p3 orange">🍜</button><button class="pin p4 blue">📷</button><button class="pin p5 green">●</button><button class="pin p6 red">♟</button>
+<div class="place-card"><div class="place-thumb">🏯</div><div><b id="mapPlaceTitle">Kiyomizu-dera</b><small>★ 4,8 · Templo · Higashiyama</small></div><button data-modal="route" type="button">Como chegar</button></div>
+</article>
+<div class="nearby-list">
+<article><span>🚻</span><div><b>Banheiro mais próximo</b><small>180 m · 3 min · aberto agora</small></div><button data-modal="bathroom">Ver rota</button></article>
+<article><span>♟</span><div><b>Carimbo disponível</b><small>Dentro da atração, perto da loja</small></div><button data-modal="stamp">Localizar</button></article>
+<article><span>◉</span><div><b>Bueiro artístico</b><small>350 m à frente no roteiro</small></div><button data-modal="manhole">Ver rota</button></article>
+</div>
+</section>
+<section class="view" id="collectionsView">
+<div class="screen-head"><div><p class="eyebrow">ÁLBUM DE EXPLORADOR</p><h2>Coleções</h2></div><span class="progress-pill" id="collectionProgress">0 itens</span></div>
+<div class="collection-grid">
+<button class="collection-card" data-collection="stamps"><span>♟</span><b>Carimbos</b><small><i id="stampsCollected">0</i> / 120</small></button>
+<button class="collection-card" data-collection="goshuin"><span>📕</span><b>Goshuin</b><small><i id="goshuinCollected">0</i> / 88</small></button>
+<button class="collection-card" data-collection="manholes"><span>◉</span><b>Bueiros</b><small><i id="manholesCollected">0</i> / 45</small></button>
+<button class="collection-card" data-collection="stations"><span>🚆</span><b>Estações visitadas</b><small><i id="stationsCollected">0</i> / 48</small></button>
+<button class="collection-card" data-collection="castles"><span>🏯</span><b>Castelos</b><small><i id="castlesCollected">0</i> / 12</small></button>
+<button class="collection-card" data-collection="onsen"><span>♨</span><b>Onsen</b><small><i id="onsenCollected">0</i> / 15</small></button>
+</div>
+<aside class="context-godzuki context-roteiro"><img src="assets/godzuki-carousel/11-colecionador-de-selos.png?v=1.9.25" alt="Godzuki colecionador" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'"><div><b>Godzuki colecionador</b><small>Os selos agora acompanham exatamente cada dia do roteiro.</small></div></aside>
+<section class="journey-collection-showcase" aria-label="Coleção visual Japão 2027">
+  <div class="journey-collection-copy"><p class="eyebrow">JOURNEY EDITION</p><h3>Uma viagem, uma coleção de selos</h3><p>Cada etapa do roteiro tem um selo ilustrado exclusivo. Eles aparecem nos cards, no diário e no álbum da viagem.</p><button class="secondary-btn" data-nav="today" type="button">Ver roteiro em selos →</button></div>
+  <div id="journeyStampShowcaseGrid" class="journey-stamp-showcase-grid" aria-label="Grade com os 25 selos do roteiro"></div>
+</section>
+<section class="godzuki-wardrobe godzuki-carousel-section" aria-label="Biblioteca visual do Godzuki">
+  <div class="godzuki-carousel-stage">
+    <button class="godzuki-carousel-nav prev" id="godzukiCarouselPrev" type="button" aria-label="Mascote anterior">‹</button>
+    <div class="godzuki-carousel-frame">
+      <img id="godzukiCarouselImage" src="assets/godzuki-carousel/01-explorador.png?v=1.9.25" alt="Godzuki Explorador" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'"/>
+    </div>
+    <button class="godzuki-carousel-nav next" id="godzukiCarouselNext" type="button" aria-label="Próximo mascote">›</button>
+  </div>
+  <div class="godzuki-carousel-copy">
+    <p class="eyebrow">GODZUKI CONTEXTUAL</p>
+    <h3>Um companheiro para cada etapa</h3>
+    <div class="godzuki-role-row"><span class="godzuki-role-pill" id="godzukiCarouselRole">Mascote 01</span><span class="godzuki-role-hint">Troque pelas setas ou deixe girar automaticamente</span></div><h4 id="godzukiCarouselTitle">Explorador</h4>
+    <p id="godzukiCarouselDescription">Seu parceiro de descoberta: abre o roteiro com energia para começar a aventura e orientar os primeiros passos da viagem.</p>
+    <div class="godzuki-carousel-footer">
+      <span id="godzukiCarouselCounter">01 / 15</span>
+      <div class="godzuki-carousel-dots" id="godzukiCarouselDots" aria-label="Seleção de mascotes"></div>
+    </div>
+  </div>
+</section>
+<article class="collection-tip"><img alt="Godzuki colecionador" src="assets/godzuki-carousel/11-colecionador-de-selos.png?v=1.9.25" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'"><div><b>Uma coleção cresce com a viagem</b><p>Toque em um cartão para simular uma nova descoberta. O progresso fica salvo neste aparelho.</p></div></article>
+</section>
+
+<section class="view mobile-companion-view" id="memoriesView">
+  <header class="mobile-page-head"><div><small>DIÁRIO DE BORDO</small><h1>Memórias</h1><p>Fotos, notas e o sentimento de cada dia.</p></div><img src="assets/godzuki-carousel/07-fotografo.png?v=1.9.25" alt="Godzuki fotógrafo"/></header>
+  <article class="memory-compose card">
+    <label for="memoryDay">Dia da viagem</label><select id="memoryDay"></select>
+    <label for="memoryText">Como foi o dia?</label><textarea id="memoryText" rows="5" placeholder="Escreva uma lembrança, uma descoberta ou algo engraçado..."></textarea>
+    <div class="mood-row" aria-label="Humor do dia"><button type="button" data-mood="😍">😍</button><button type="button" data-mood="😊">😊</button><button type="button" data-mood="😌">😌</button><button type="button" data-mood="😴">😴</button><button type="button" data-mood="🥶">🥶</button></div>
+    <label class="photo-upload-btn">📷 Adicionar fotos<input id="memoryPhotos" type="file" accept="image/*" capture="environment" multiple/></label>
+    <div id="memoryPhotoPreview" class="memory-photo-preview"></div>
+    <button class="primary-btn wide" id="saveMemory" type="button">Salvar memória</button>
+  </article>
+  <section id="memoryFeed" class="memory-feed"></section>
+</section>
+<section class="view mobile-companion-view" id="expensesView">
+  <header class="mobile-page-head"><div><small>CONTROLE RÁPIDO</small><h1>Gastos</h1><p>Registre em poucos segundos, mesmo andando.</p></div><span class="expense-head-icon">¥</span></header>
+  <article class="expense-quick card">
+    <div class="expense-total"><small>GASTO REGISTRADO</small><strong id="companionExpenseTotal">¥0</strong><span id="companionExpenseBrl">R$ 0</span></div>
+    <div class="expense-input-row"><label>Valor em ¥<input id="quickExpenseValue" type="number" inputmode="numeric" min="0" placeholder="980"/></label><label>Descrição<input id="quickExpenseLabel" type="text" placeholder="Ramen"/></label></div>
+    <div class="expense-category-row"><button type="button" data-exp-cat="🍜 Alimentação">🍜</button><button type="button" data-exp-cat="🚆 Transporte">🚆</button><button type="button" data-exp-cat="🛍 Compras">🛍</button><button type="button" data-exp-cat="🎟 Passeio">🎟</button><button type="button" data-exp-cat="🏨 Hotel">🏨</button></div>
+    <button class="primary-btn wide" id="saveQuickExpense" type="button">Adicionar gasto</button>
+  </article>
+  <section class="expense-history card"><div class="card-title-row"><h2>Últimos gastos</h2><button class="pill-btn" id="clearCompanionExpenses" type="button">Limpar</button></div><div id="companionExpenseList"></div></section>
+</section>
+<section class="view" id="tripView">
+<div class="screen-head"><div><p class="eyebrow">SUA VIAGEM</p><h2>Sua viagem</h2></div><span class="progress-pill" id="tripPct">0%</span></div>
+<article class="trip-summary">
+<div><b id="tripSummaryDates">Aguardando login</b><small id="tripSummaryRoute">Seus dados privados serão carregados da nuvem.</small></div>
+<div class="trip-progress"><i id="tripProgressBar"></i></div>
+</article>
+<div class="trip-tabs">
+<button class="trip-tab active" data-trip-panel="planning">Planejamento</button>
+<button class="trip-tab" data-trip-panel="reservations">Reservas</button>
+<button class="trip-tab" data-trip-panel="budget">Orçamento</button>
+<button class="trip-tab" data-trip-panel="checklist">Checklist</button>
+<button class="trip-tab" data-trip-panel="backup">Backup</button>
+<button class="trip-tab" data-trip-panel="editor" type="button">Editar</button></div>
+
+<div class="trip-panel active" id="planningPanel">
+<section class="planning-hero card-soft">
+<div>
+<p class="eyebrow">CENTRAL DE PLANEJAMENTO</p>
+<h3>Visão geral da viagem</h3>
+<p>O Tripzilla cruza roteiro, checklist, reservas e orçamento para mostrar o que merece atenção agora.</p>
+</div>
+<div class="readiness-score" aria-label="Percentual de preparação"><strong id="planningScore">0%</strong><span>preparado</span></div>
+</section>
+<section class="planning-metrics">
+<article><span class="planning-icon">☑</span><div><small>Checklist</small><b id="planningChecklist">0/0</b><em id="planningChecklistStatus">Pendente</em></div></article>
+<article><span class="planning-icon">✈</span><div><small>Voos</small><b id="planningFlights">0/2</b><em>cadastrados</em></div></article>
+<article><span class="planning-icon">▣</span><div><small>Roteiro</small><b id="planningDays">0 dias</b><em>planejados</em></div></article>
+<article><span class="planning-icon">¥</span><div><small>Orçamento</small><b id="planningBudget">R$ 0</b><em id="planningBudgetStatus">não definido</em></div></article>
+</section>
+<section class="planning-grid">
+<article class="planning-card">
+<div class="card-title-row"><h3>Próximas prioridades</h3><button class="pill-btn" data-nav="trip" data-trip-target="checklist" type="button">Abrir checklist →</button></div>
+<div class="smart-priority-list" id="smartPriorityList"></div>
+</article>
+<article class="planning-card">
+<div class="card-title-row"><h3>Linha da viagem</h3><button class="pill-btn" data-view="today" type="button">Ver roteiro →</button></div>
+<div class="route-timeline" id="routeTimeline"></div>
+</article>
+</section>
+<section class="planning-actions">
+<button class="primary-btn" data-nav="trip" data-trip-target="editor" data-editor-focus="budget" type="button">Editar orçamento</button>
+<button class="secondary-btn" data-nav="trip" data-trip-target="editor" type="button">Editar viagem</button>
+<button class="secondary-btn" data-nav="trip" data-trip-target="backup" type="button">Exportar backup</button>
+</section>
+</div>
+<div class="trip-panel" id="reservationsPanel">
+<section class="reservations-grid">
+<article class="flight-card confirmed" data-flight-card="outbound">
+<header><span>✈️ VOO DE IDA</span><em>Confirmado</em></header>
+<h3>Voo de ida</h3>
+<p class="flight-route"><b>—</b><i>→</i><b>—</b></p>
+<dl>
+<div><dt>Saída</dt><dd>—</dd></div>
+<div><dt>Chegada</dt><dd>—</dd></div>
+<div><dt>Companhia</dt><dd>—</dd></div>
+<div><dt>Trecho final</dt><dd>—</dd></div>
+<div><dt>Duração estimada</dt><dd>—</dd></div>
+<div><dt>Reserva</dt><dd>—</dd></div>
+</dl>
+</article>
+<article class="flight-card confirmed" data-flight-card="return">
+<header><span>🛬 VOO DE VOLTA</span><em>Confirmado</em></header>
+<h3>Voo de volta</h3>
+<p class="flight-route"><b>—</b><i>→</i><b>—</b></p>
+<dl>
+<div><dt>Saída</dt><dd>—</dd></div>
+<div><dt>Chegada</dt><dd>—</dd></div>
+<div><dt>Companhia</dt><dd>—</dd></div>
+<div><dt>Voos</dt><dd>—</dd></div>
+<div><dt>Trecho</dt><dd>—</dd></div>
+<div><dt>Aeroporto</dt><dd>—</dd></div>
+</dl>
+</article>
+</section>
+<div class="section-head"><h2>Ingressos prioritários</h2></div>
+<div class="priority-list">
+
+
+
+</div>
+</div>
+<div class="trip-panel" id="budgetPanel">
+<div class="budget-top-grid budget-top-grid-4">
+<article><small>Planejado</small><b id="plannedTotal">¥0</b><span id="plannedBrl">R$ 0</span></article>
+<article><small>Distribuído</small><b id="allocatedTotal">¥0</b><span id="allocatedBrl">R$ 0</span></article>
+<article><small>Registrado</small><b id="spentTotal">¥0</b><span id="spentBrl">R$ 0</span></article>
+<article><small>Disponível</small><b id="remainingTotal">¥0</b><span id="remainingBrl">R$ 0</span></article>
+</div>
+<div class="allocation-status" id="allocationStatus"></div>
+<label class="rate-field">Cotação usada <span>¥ por R$ 1</span><input id="exchangeRate" min="1" step="0.1" type="number" value="31.5"/></label>
+<div class="budget-bars" id="budgetBars"></div>
+<form class="expense-form" id="expenseForm">
+<input id="expenseDesc" placeholder="Descrição do gasto" required=""/>
+<select id="expenseCategory"></select>
+<input id="expenseYen" min="1" placeholder="Valor em ¥" required="" type="number"/>
+<button class="primary-btn" type="submit">Adicionar</button>
+</form>
+<div class="expenses-list" id="expensesList"></div>
+</div>
+<div class="trip-panel" id="checklistPanel"><div class="checklist-groups" id="checklistGroups"></div></div>
+<div class="trip-panel" id="backupPanel">
+<section class="auto-backup-card" aria-label="Backup automático">
+  <div class="auto-backup-icon">✓</div>
+  <div class="auto-backup-copy"><b>Backup automático local</b><small id="autoBackupStatus">Preparando o primeiro backup…</small><span id="autoBackupTime">Salvo somente neste navegador</span></div>
+  <div class="auto-backup-actions"><button class="secondary-btn" id="createSnapshotBtn" type="button">Criar agora</button><button class="secondary-btn" id="restoreSnapshotBtn" type="button">Restaurar último</button></div>
+</section>
+<div class="backup-grid">
+<button id="exportBtn" type="button"><span>↓</span><b>Exportar backup completo</b><small>Baixar roteiro, progresso, reservas, memórias e preferências</small></button>
+<label><span>↑</span><b>Restaurar arquivo</b><small>Importar um backup JSON da Tripzilla</small><input accept="application/json" id="importInput" type="file"/></label>
+</div>
+<section class="data-maintenance" aria-label="Manutenção dos dados">
+  <header><div><b>Manutenção dos dados</b><small>Limpe somente a área escolhida. Um snapshot é criado antes de cada ação.</small></div></header>
+  <div class="data-maintenance-grid">
+    <button type="button" data-reset-scope="progress"><span>◎</span><b>Progresso</b><small>Atividades e coleções</small></button>
+    <button type="button" data-reset-scope="checklist"><span>☑</span><b>Checklist</b><small>Desmarcar tarefas</small></button>
+    <button type="button" data-reset-scope="expenses"><span>¥</span><b>Gastos</b><small>Limpar lançamentos</small></button>
+    <button type="button" data-reset-scope="memories"><span>▧</span><b>Memórias</b><small>Apagar diário local</small></button>
+    <button type="button" data-reset-scope="vault"><span>▣</span><b>Reservas</b><small>Voltar aos itens iniciais</small></button>
+    <button type="button" class="danger-maintenance" data-reset-scope="route"><span>↺</span><b>Roteiro original</b><small>Restaurar planejamento</small></button>
+  </div>
+</section>
+</div>
+<div class="trip-panel" id="editorPanel">
+<section aria-label="Editor da viagem" class="editor-shell">
+<header class="editor-header">
+<div>
+<p class="eyebrow">MODO PLANEJAMENTO · v1.9.25</p>
+<h2>Editar a viagem sem mexer no HTML</h2>
+<p>As alterações ficam salvas neste navegador. Exporte o JSON para guardar ou compartilhar a versão atual.</p>
+</div>
+<span class="editor-save-state" id="editorSaveState">Tudo salvo</span>
+</header>
+<div class="editor-toolbar">
+<button class="primary-btn" id="editorSaveButton" type="button">Salvar alterações</button>
+<button class="secondary-btn" id="editorExportButton" type="button">Exportar JSON</button>
+<label class="secondary-btn editor-file-label">Importar JSON<input accept="application/json" id="editorImportInput" type="file"/></label>
+<button class="danger-outline-btn" id="editorResetButton" type="button">Restaurar versão inicial</button>
+</div>
+<div class="editor-validation-summary hidden" id="editorValidationSummary" role="alert"></div>
+<details class="editor-section" open="">
+<summary>Informações gerais</summary>
+<div class="editor-grid editor-grid-3">
+<label>Nome da viagem<input id="editTripTitle" maxlength="80" required type="text"/></label>
+<label>País / código<input id="editCountryCode" maxlength="4" required type="text"/></label>
+<label>Viajantes<input id="editTravelers" maxlength="100" required type="text"/></label>
+<label>Início<input id="editStartDate" required type="date"/></label>
+<label>Fim<input id="editEndDate" required type="date"/></label>
+<label>Próxima ação<input id="editNextAction" type="text"/></label>
+<label class="editor-span-3">Mensagem do Godzuki<textarea id="editGodzukiTip" rows="3"></textarea></label>
+<label class="editor-span-3">Resumo da rota<input id="editRouteSummary" type="text"/></label>
+</div>
+</details>
+<details class="editor-section">
+<summary>Voos</summary>
+<div class="editor-flight-grid">
+<fieldset data-flight-editor="outbound">
+<legend>Voo de ida</legend>
+<label>Data exibida<input data-field="dateLabel" type="text"/></label>
+<label>Rota (separe por vírgulas)<input data-field="route" type="text"/></label>
+<label>Horários (separe por vírgulas)<input data-field="times" type="text"/></label>
+<label>Voo / código<input data-field="code" type="text"/></label>
+<label>Companhia<input data-field="airline" type="text"/></label>
+<label>Saída<input data-field="departure" type="text"/></label>
+<label>Chegada<input data-field="arrival" type="text"/></label>
+</fieldset>
+<fieldset data-flight-editor="return">
+<legend>Voo de volta</legend>
+<label>Data exibida<input data-field="dateLabel" type="text"/></label>
+<label>Rota (separe por vírgulas)<input data-field="route" type="text"/></label>
+<label>Horários (separe por vírgulas)<input data-field="times" type="text"/></label>
+<label>Voo / código<input data-field="code" type="text"/></label>
+<label>Companhia<input data-field="airline" type="text"/></label>
+<label>Saída<input data-field="departure" type="text"/></label>
+<label>Chegada<input data-field="arrival" type="text"/></label>
+</fieldset>
+</div>
+</details>
+
+<details class="editor-section" id="budgetEditorSection" open="">
+<summary>Orçamento planejado</summary>
+<div class="editor-grid editor-grid-3 budget-settings-grid">
+<label>Orçamento total em R$<input id="editBudgetTargetBrl" min="0" step="100" type="number"/></label>
+<label>Cotação: ¥ por R$ 1<input id="editBudgetExchangeRate" min="1" step="0.1" type="number"/></label>
+<div class="budget-editor-summary"><small>Total convertido</small><b id="editBudgetTargetYen">¥0</b><span id="editBudgetAllocationMessage">Nenhuma categoria</span></div>
+</div>
+<div class="budget-editor-head"><div><b>Categorias do orçamento</b><small>Os valores em ienes são editáveis e podem ser redistribuídos a qualquer momento.</small></div><button class="secondary-btn" id="editorAddBudgetCategory" type="button">+ Nova categoria</button></div>
+<div class="budget-editor-list" id="editorBudgetList"></div>
+</details>
+<details class="editor-section" open="">
+<summary>Roteiro diário</summary>
+<div class="day-editor-layout">
+<aside class="day-editor-sidebar">
+<div class="day-editor-sidebar-head">
+<b>Dias</b><span id="editorDayCount">0</span>
+</div>
+<div class="editor-day-list" id="editorDayList"></div>
+<button class="secondary-btn wide" id="editorAddDay" type="button">+ Adicionar dia</button>
+</aside>
+<form class="day-editor-form" id="dayEditorForm">
+<div class="day-editor-actions">
+<button class="secondary-btn" id="editorMoveUp" type="button">↑ Subir</button>
+<button class="secondary-btn" id="editorMoveDown" type="button">↓ Descer</button>
+<button class="secondary-btn" id="editorDuplicateDay" type="button">Duplicar</button>
+<button class="danger-outline-btn" id="editorDeleteDay" type="button">Excluir</button>
+</div>
+<div class="editor-grid editor-grid-3">
+<label>Dia<input id="editDayId" min="1" readonly="" type="number"/></label>
+<label>Data<input id="editDayDate" placeholder="02/02" type="text"/></label>
+<label>Dia da semana<input id="editDayWeekday" placeholder="Ter" type="text"/></label>
+<label>Região<select id="editDayRegion"><option value="tokyo">Tóquio</option><option value="mountains">Fuji e Nagano</option><option value="kansai">Kansai</option><option value="other">Outra</option></select></label>
+<label>Custo estimado em ¥<input id="editDayCost" min="0" type="number"/></label>
+<label>Feriado / observação<input id="editDayHoliday" type="text"/></label>
+<label class="editor-span-3">Título<input id="editDayTitle" maxlength="120" required type="text"/></label>
+<label class="editor-span-3">Subtítulo<input id="editDaySub" type="text"/></label>
+<label class="editor-span-3">Hospedagem<textarea id="editDayHotel" rows="2"></textarea></label>
+<label class="editor-span-3">Transporte<textarea id="editDayTransport" rows="2"></textarea></label>
+<label class="editor-span-3">Atividades — uma por linha. Comece com “? ” para marcar como opcional.<textarea id="editDayActivities" rows="9"></textarea></label>
+<label class="editor-span-3">Dica do Godzuki<textarea id="editDayTip" rows="4"></textarea></label>
+</div>
+</form>
+</div>
+</details>
+<aside class="editor-note">
+<b>Como funciona nesta versão</b>
+<p>O arquivo <code>data/default-data.js</code> contém a versão publicada do roteiro. O editor salva as alterações neste navegador e permite exportar um JSON de segurança.</p>
+</aside>
+</section>
+</div></section>
+
+<section class="view" id="mapView">
+  <header class="view-heading map-heading"><div><span class="eyebrow">MAPA EXPLORADOR</span><h1>Japão ao seu redor</h1><p>Descubra atrações, templos, estações, comida, lojas e serviços próximos.</p></div><div class="map-head-actions"><button class="pill-btn" id="mapLocate" type="button">⌖ Minha localização</button><button class="primary-btn" id="mapLoadToilets" type="button">🚻 Buscar banheiros</button></div></header>
+  <section class="map-layout">
+    <aside class="map-panel card">
+      <div class="map-layer-list"><h3>Suas camadas</h3><label><input type="checkbox" data-map-layer="hotels" checked> 🏨 Hotéis</label><label><input type="checkbox" data-map-layer="toilets" checked> 🚻 Banheiros</label><label><input type="checkbox" data-map-layer="stamps" checked> 📮 Carimbos</label><label><input type="checkbox" data-map-layer="manholes" checked> 🕳️ Bueiros artísticos</label></div>
+      <section class="explore-panel" aria-labelledby="exploreTitle">
+        <div class="explore-panel-head"><div><span class="eyebrow">MODO EXPLORADOR</span><h3 id="exploreTitle">Modo Explorador</h3></div><button class="pill-btn" id="mapExploreArea" type="button">Explorar esta área</button></div>
+        <p>Escolha o que deseja ver. Os nomes aparecem em alfabeto latino quando disponíveis.</p>
+        <div class="explore-filters" id="mapExploreFilters">
+          <button class="explore-chip active" type="button" data-explore-filter="all">✨ Tudo <span data-explore-count="all">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="sights">🏯 Atrações <span data-explore-count="sights">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="worship">⛩️ Templos <span data-explore-count="worship">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="food">🍜 Comida <span data-explore-count="food">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="shops">🛍️ Compras <span data-explore-count="shops">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="transport">🚉 Transporte <span data-explore-count="transport">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="nature">🌳 Parques <span data-explore-count="nature">0</span></button>
+          <button class="explore-chip" type="button" data-explore-filter="toilets">🚻 Banheiros <span data-explore-count="toilets">0</span></button>
+        </div>
+        <div class="explore-summary" id="mapExploreSummary">Aproxime o mapa e toque em “Explorar esta área”.</div>
+      </section>
+      <details class="map-form-block"><summary>Cadastrar hotel reservado <small>(quando vocês reservarem)</small></summary><form id="hotelMapForm"><label>Nome do hotel<input id="mapHotelName" required placeholder="Ex.: Hotel Gracery Shinjuku"></label><label>Endereço ou bairro<input id="mapHotelAddress" required placeholder="Ex.: Kabukicho, Shinjuku, Tóquio"></label><div class="map-date-row"><label>Check-in<input id="mapHotelCheckin" type="date"></label><label>Check-out<input id="mapHotelCheckout" type="date"></label></div><button class="primary-btn" type="submit">Salvar e colocar no mapa</button></form></details>
+      <details class="map-form-block"><summary>Adicionar descoberta manual</summary><form id="discoveryMapForm"><label>Tipo<select id="mapDiscoveryType"><option value="stamps">📮 Carimbo</option><option value="manholes">🕳️ Bueiro artístico</option></select></label><label>Nome<input id="mapDiscoveryName" required placeholder="Ex.: Eki stamp da Estação de Tóquio"></label><p class="map-coordinate-tip" id="mapCoordinateTip">Toque no mapa para escolher o ponto.</p><button class="primary-btn" type="submit">Adicionar ponto</button></form></details>
+      <div id="mapSavedList" class="map-saved-list"></div>
+    </aside>
+    <div class="map-canvas-card card"><div id="tripMap" aria-label="Mapa da viagem"></div><div class="map-status" id="mapStatus">Mapa pronto. Cadastre um hotel ou use sua localização.</div></div>
+  </section>
+</section>
+</main>
+<nav aria-label="Navegação principal" class="bottom-nav">
+<button class="nav-btn active" data-view="home"><span>⌂</span>Hoje</button>
+<button class="nav-btn" data-view="today"><span>▣</span>Roteiro</button>
+<button class="nav-btn" data-view="memories"><span>▧</span>Memórias</button>
+<button class="nav-btn" data-view="expenses"><span>¥</span>Gastos</button>
+<button class="nav-btn" data-view="map"><span>⌖</span>Mapa</button>
+</nav>
+</div>
+</div>
+
+
+<button class="companion-fab" id="companionFab" type="button" aria-label="Adicionar">＋</button>
+<div class="quick-sheet" id="quickSheet" aria-hidden="true"><button class="quick-sheet-backdrop" data-close-quick type="button" aria-label="Fechar"></button><div class="quick-sheet-panel"><div class="quick-sheet-handle"></div><h3>Adicionar</h3><button type="button" data-quick-view="memories">📷 <span>Foto ou memória</span></button><button type="button" data-quick-view="expenses">💴 <span>Gasto</span></button><button type="button" data-view="pretrip">◷ <span>Central pré-viagem</span></button><button type="button" data-view="vault">▣ <span>Reservas e documentos</span></button><button type="button" data-view="summary">✦ <span>Resumo da jornada</span></button><button type="button" data-view="today">📝 <span>Revisar roteiro do dia</span></button><button type="button" data-close-quick>Fechar</button></div></div>
+<div aria-hidden="true" class="modal" id="modal">
+<div class="modal-sheet">
+<div class="modal-godzuki"><img alt="Godzuki planejador" src="assets/godzuki-carousel/12-planejador.png?v=1.9.25" onerror="this.onerror=null;this.src='assets/godzuki.png?v=2.0.0-beta1'"></div>
+<h3 id="modalTitle">Dica do Godzuki</h3>
+<p id="modalText"></p>
+<div class="settings-panel hidden" id="settingsPanel" aria-label="Preferências do aplicativo">
+  <div class="settings-grid">
+    <label><span>Idioma</span><select id="settingsLanguage"><option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+    <label><span>Moeda principal</span><select id="settingsCurrency"><option value="JPY">Iene japonês (¥)</option><option value="BRL">Real brasileiro (R$)</option><option value="USD">Dólar (US$)</option></select></label>
+    <label><span>Tema</span><select id="settingsTheme"><option value="light">Claro</option><option value="dark">Escuro</option><option value="system">Sistema</option></select></label>
+    <label><span>Mascote contextual</span><select id="settingsMascotMode"><option value="auto">Troca automática</option><option value="manual">Manual pelas setas</option></select></label>
+    <label class="settings-toggle"><input id="settingsNotifications" type="checkbox"/><span>Receber lembretes e alertas importantes</span></label>
+    <label class="settings-toggle"><input id="settingsMotion" type="checkbox"/><span>Permitir animações suaves e rotação do carrossel</span></label>
+  </div>
+  <div class="settings-note" id="settingsSaveState">Preferências salvas neste navegador.</div>
+</div>
+<button class="primary-btn wide" id="modalAction" type="button">Entendi</button>
+<button class="secondary-btn wide" id="modalClose" type="button">Fechar</button>
+</div>
+</div>
+
+
+<div class="connection-status hidden" id="connectionStatus" role="status">Você está offline. O roteiro salvo continua disponível.</div>
+<div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true"><span class="app-toast-icon">✓</span><div><b id="appToastTitle">Tudo certo</b><small id="appToastText"></small></div></div>
+<script src="data/default-data.js?v=2.0.0-beta1"></script><script src="config.js?v=2.0.0-beta1"></script><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="js/app.js?v=2.0.0-beta1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/backend-beta.js?v=2.0.0-beta1"></script></body>
+</html>
