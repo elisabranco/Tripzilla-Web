@@ -1,6 +1,6 @@
 window.TRIPZILLA_DEFAULT_DATA = {
   schemaVersion: 4,
-  appVersion: '2.0.0-beta2',
+  appVersion: '2.0.0-beta3',
   meta: {
     appName: 'Tripzilla',
     slogan: 'Seu companheiro de viagem',
@@ -16,7 +16,7 @@ window.TRIPZILLA_DEFAULT_DATA = {
     nextAction: 'Entrar na nuvem',
     nextActionNote: 'Use o botão ☁ Entrar para acessar sua viagem.',
     routeSummary: 'Dados privados protegidos pelo Supabase',
-    version: '2.0.0-beta2'
+    version: '2.0.0-beta3'
   },
   flights: {
     outbound: {label:'IDA',dateLabel:'—',route:['—','—'],times:['—','—'],code:'—',airline:'—',title:'Voo de ida',departure:'—',arrival:'—',duration:'—',reservation:''},

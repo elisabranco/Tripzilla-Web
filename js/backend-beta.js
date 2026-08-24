@@ -171,7 +171,7 @@
       const check={}; const checkState={}; for(const row of checkR.data||[]){(check[row.group_name]??=[]).push(row.label);const idx=check[row.group_name].length-1;checkState[row.metadata?.source_key||`${row.group_name}-${idx}`]=Boolean(row.completed)}
       const completed={}; for(const it of itemsR.data||[])if(it.completed)completed[it.metadata?.source_id||it.id]=true;
       const meta=trip.metadata||{};
-      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta2',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta2'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
+      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta3',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta3'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
       state.completed=completed; state.checklist=checkState; state.rate=finite(meta.rate,state.rate||31.5);
       state.expenses=(expR.data||[]).map(e=>({id:e.metadata?.source_id||e.id,desc:e.description,category:e.category,yen:Number(e.amount_jpy??e.amount)||0,date:e.expense_date}));
       state.collections=Object.fromEntries((colR.data||[]).map(c=>[c.collection_type,Number(c.quantity)||0]));
@@ -189,6 +189,25 @@
     }catch(err){
       console.error('[Tripzilla Cloud]',err); setButtonState(navigator.onLine?'error':'offline',err?.message||'Falha ao carregar'); if(showStatus)setStatus(err?.message||'Não foi possível carregar a viagem.','error');
     }finally{ applyingRemote=false; }
+  }
+
+
+  function lockPublicShell(){
+    applyingRemote=true; syncReady=false; pendingOffline=false; syncQueued=false;
+    clearTimeout(syncTimer); baselineFingerprint=''; serverUpdatedAt=null;
+    try{
+      tripData=ensureTripDataDefaults(deepClone(window.TRIPZILLA_DEFAULT_DATA));
+      state.completed={}; state.checklist={}; state.expenses=[];
+      state.collections={stamps:0,goshuin:0,manholes:0,stations:0,castles:0,onsen:0};
+      state.activeDay=1; state.rate=Number(tripData.budgetSettings?.exchangeRate)||31.5;
+      if(typeof travelVault!=='undefined')travelVault=[];
+      if(typeof companionMemories!=='undefined')companionMemories=[];
+      if(typeof syncDataReferences==='function')syncDataReferences();
+      if(typeof renderAll==='function')renderAll();
+      if(typeof renderV18All==='function')renderV18All();
+      if(typeof applyUiSettings==='function')applyUiSettings();
+    }catch(err){console.error('[Tripzilla Privacy Lock]',err)}
+    finally{applyingRemote=false;setButtonState('idle','Entre para carregar sua viagem');}
   }
 
   function scheduleCloudSave(force=false){
@@ -240,10 +259,14 @@
   setInterval(detectLocalChanges,SYNC_POLL_MS);
 
   styles(); setButtonState('idle');
-  cloud.auth.getSession().then(({data})=>{session=data.session;setButtonState(session?.user?'loading':'idle');if(session?.user)loadCloudTrip(false)});
+  cloud.auth.getSession().then(({data})=>{
+    session=data.session;
+    if(session?.user){setButtonState('loading');loadCloudTrip(false)}
+    else{lockPublicShell()}
+  });
   cloud.auth.onAuthStateChange((_event,next)=>{
     session=next; syncReady=false; baselineFingerprint=''; serverUpdatedAt=null;
-    setButtonState(next?.user?'loading':'idle');
-    if(next?.user){setTimeout(()=>loadCloudTrip(false),0)}else{localStorage.removeItem(TRIP_ID_KEY)}
+    if(next?.user){setButtonState('loading');setTimeout(()=>loadCloudTrip(false),0)}
+    else{localStorage.removeItem(TRIP_ID_KEY);lockPublicShell()}
   });
 })();

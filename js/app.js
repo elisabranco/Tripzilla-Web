@@ -2,12 +2,13 @@
 const deepClone = value => JSON.parse(JSON.stringify(value));
 const TRIP_DATA_KEY = 'tripzilla_trip_data_v100';
 const LEGACY_TRIP_DATA_KEY = 'tripzilla_trip_data_v05';
+const PUBLIC_AUTH_MODE = window.TRIPZILLA_RUNTIME_CONFIG?.publicAuthMode === true;
 
 function ensureTripDataDefaults(data){
   const defaults=deepClone(window.TRIPZILLA_DEFAULT_DATA||{});
   const next=data&&typeof data==='object'?data:{};
   next.schemaVersion=4;
-  next.appVersion='2.0.0-beta2';
+  next.appVersion='2.0.0-beta3';
   next.meta={...(defaults.meta||{}),...(next.meta||{})};
   ['title','countryCode','startDate','endDate','travelers','greeting','intro','badge','godzukiTip','nextAction','nextActionNote','routeSummary'].forEach(key=>{if(!String(next.meta?.[key]??'').trim()&&defaults.meta?.[key]!=null)next.meta[key]=defaults.meta[key];});
   const currentFlights=next.flights||{};
@@ -34,14 +35,14 @@ function ensureTripDataDefaults(data){
 
 let tripData;
 try {
-  const saved = window.localStorage.getItem(TRIP_DATA_KEY) || window.localStorage.getItem('tripzilla_trip_data_v080') || window.localStorage.getItem(LEGACY_TRIP_DATA_KEY);
+  const saved = PUBLIC_AUTH_MODE ? null : (window.localStorage.getItem(TRIP_DATA_KEY) || window.localStorage.getItem('tripzilla_trip_data_v080') || window.localStorage.getItem(LEGACY_TRIP_DATA_KEY));
   tripData = ensureTripDataDefaults(saved ? JSON.parse(saved) : deepClone(window.TRIPZILLA_DEFAULT_DATA));
 } catch {
   tripData = ensureTripDataDefaults(deepClone(window.TRIPZILLA_DEFAULT_DATA));
 }
 try{
   const repairKey='tripzilla_repair_1924';
-  if(!window.localStorage.getItem(repairKey)){
+  if(!PUBLIC_AUTH_MODE && !window.localStorage.getItem(repairKey)){
     window.localStorage.setItem(TRIP_DATA_KEY,JSON.stringify(tripData));
     window.localStorage.setItem(repairKey,new Date().toISOString());
   }
@@ -85,7 +86,7 @@ const storage = (() => {
 const SETTINGS_STORAGE_KEY = 'tripzilla-ui-settings';
 const AUTO_BACKUP_KEY = 'tripzilla-auto-backups-v194';
 const MAX_AUTO_BACKUPS = 5;
-const APP_VERSION = '2.0.0-beta2';
+const APP_VERSION = '2.0.0-beta3';
 const DEFAULT_UI_SETTINGS = {language:'pt-BR',currency:'JPY',theme:'light',mascotMode:'auto',notifications:true,motion:true};
 let uiSettings = (() => {
   try {
@@ -96,12 +97,12 @@ let uiSettings = (() => {
 })();
 
 const state = {
-  completed: JSON.parse(storage.getItem('tripzilla_completed') || storage.getItem('jp27_completed') || '{}'),
-  checklist: JSON.parse(storage.getItem('tripzilla_checklist') || storage.getItem('jp27_checklist') || '{}'),
-  expenses: JSON.parse(storage.getItem('tripzilla_expenses') || storage.getItem('jp27_expenses') || '[]'),
-  rate: Number(storage.getItem('tripzilla_rate') || storage.getItem('jp27_rate') || tripData.budgetSettings.exchangeRate || 31.5),
-  collections: JSON.parse(storage.getItem('tripzilla_collections') || '{"stamps":0,"goshuin":0,"manholes":0,"stations":0,"castles":0,"onsen":0}'),
-  activeDay: Number(storage.getItem('tripzilla_active_day_v100') || storage.getItem('tripzilla_active_day_v091') || 1),
+  completed: PUBLIC_AUTH_MODE ? {} : JSON.parse(storage.getItem('tripzilla_completed') || storage.getItem('jp27_completed') || '{}'),
+  checklist: PUBLIC_AUTH_MODE ? {} : JSON.parse(storage.getItem('tripzilla_checklist') || storage.getItem('jp27_checklist') || '{}'),
+  expenses: PUBLIC_AUTH_MODE ? [] : JSON.parse(storage.getItem('tripzilla_expenses') || storage.getItem('jp27_expenses') || '[]'),
+  rate: PUBLIC_AUTH_MODE ? Number(tripData.budgetSettings.exchangeRate || 31.5) : Number(storage.getItem('tripzilla_rate') || storage.getItem('jp27_rate') || tripData.budgetSettings.exchangeRate || 31.5),
+  collections: PUBLIC_AUTH_MODE ? {stamps:0,goshuin:0,manholes:0,stations:0,castles:0,onsen:0} : JSON.parse(storage.getItem('tripzilla_collections') || '{"stamps":0,"goshuin":0,"manholes":0,"stations":0,"castles":0,"onsen":0}'),
+  activeDay: PUBLIC_AUTH_MODE ? 1 : Number(storage.getItem('tripzilla_active_day_v100') || storage.getItem('tripzilla_active_day_v091') || 1),
   filter: 'all',
   search: ''
 };
@@ -638,7 +639,7 @@ renderAll();
 
 /* Tripzilla Companion 0.7.1 */
 const COMPANION_MEMORY_KEY='tripzilla_memories_v071';
-let companionMemories=JSON.parse(storage.getItem(COMPANION_MEMORY_KEY)||'[]');
+let companionMemories=PUBLIC_AUTH_MODE?[]:JSON.parse(storage.getItem(COMPANION_MEMORY_KEY)||'[]');
 let selectedMood='😊', selectedExpenseCategory='🍜 Alimentação', pendingMemoryPhotos=[];
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
 function renderMemories(){
@@ -726,11 +727,11 @@ const V18_VAULT_KEY='tripzilla_journey_vault_v18';
 const V18_VAULT_SEED=[]
 let travelVault;
 try{
-  const savedVault=JSON.parse(storage.getItem(V18_VAULT_KEY)||'null');
+  const savedVault=PUBLIC_AUTH_MODE?null:JSON.parse(storage.getItem(V18_VAULT_KEY)||'null');
   travelVault=Array.isArray(savedVault)?savedVault:deepClone(V18_VAULT_SEED);
   const existingIds=new Set(travelVault.map(x=>x?.id).filter(Boolean));
   V18_VAULT_SEED.forEach(seed=>{if(!existingIds.has(seed.id))travelVault.push(deepClone(seed));});
-  storage.setItem(V18_VAULT_KEY,JSON.stringify(travelVault));
+  if(!PUBLIC_AUTH_MODE)storage.setItem(V18_VAULT_KEY,JSON.stringify(travelVault));
 }catch{travelVault=deepClone(V18_VAULT_SEED);}
 let vaultFilter='all';
 const vaultVisibleReferences=new Set();
@@ -796,7 +797,7 @@ const navigateV18Base=navigate;navigate=function(view){navigateV18Base(view);if(
 const renderAllV18Base=renderAll;renderAll=function(){renderAllV18Base();renderV18All();};
 document.getElementById('vaultForm')?.addEventListener('submit',e=>{e.preventDefault();travelVault.push({id:crypto.randomUUID?crypto.randomUUID():`vault-${Date.now()}`,title:document.getElementById('vaultTitle').value.trim(),type:document.getElementById('vaultType').value,status:document.getElementById('vaultStatus').value,date:document.getElementById('vaultDate').value,reference:document.getElementById('vaultReference').value.trim(),link:document.getElementById('vaultLink').value.trim(),notes:document.getElementById('vaultNotes').value.trim(),createdAt:new Date().toISOString()});saveTravelVault();e.target.reset();renderV18All();});
 document.getElementById('vaultFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-vault-filter]');if(!b)return;vaultFilter=b.dataset.vaultFilter;renderVault();});
-document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta2',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
+document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta3',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
 document.getElementById('summaryExport')?.addEventListener('click',()=>{const blob=new Blob([summaryText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripzilla-resumo-viagem.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);});
 document.getElementById('summaryCopy')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(summaryText());e.currentTarget.textContent='Copiado ✓';setTimeout(()=>e.currentTarget.textContent='Copiar texto',1200);}catch{openModalText('Não foi possível copiar','Baixe o resumo em arquivo de texto.');}});
 
