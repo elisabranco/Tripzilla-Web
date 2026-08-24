@@ -8,7 +8,7 @@ function ensureTripDataDefaults(data){
   const defaults=deepClone(window.TRIPZILLA_DEFAULT_DATA||{});
   const next=data&&typeof data==='object'?data:{};
   next.schemaVersion=4;
-  next.appVersion='2.0.0-beta3';
+  next.appVersion='2.0.0-beta5';
   next.meta={...(defaults.meta||{}),...(next.meta||{})};
   ['title','countryCode','startDate','endDate','travelers','greeting','intro','badge','godzukiTip','nextAction','nextActionNote','routeSummary'].forEach(key=>{if(!String(next.meta?.[key]??'').trim()&&defaults.meta?.[key]!=null)next.meta[key]=defaults.meta[key];});
   const currentFlights=next.flights||{};
@@ -86,7 +86,7 @@ const storage = (() => {
 const SETTINGS_STORAGE_KEY = 'tripzilla-ui-settings';
 const AUTO_BACKUP_KEY = 'tripzilla-auto-backups-v194';
 const MAX_AUTO_BACKUPS = 5;
-const APP_VERSION = '2.0.0-beta3';
+const APP_VERSION = '2.0.0-beta5';
 const DEFAULT_UI_SETTINGS = {language:'pt-BR',currency:'JPY',theme:'light',mascotMode:'auto',notifications:true,motion:true};
 let uiSettings = (() => {
   try {
@@ -204,11 +204,60 @@ function navigate(view){
   if(view==='collections') renderCollections();
 }
 
+const mobileMenuBtn=document.getElementById('mobileMenuBtn')||document.querySelector('.mobile-brandbar button[aria-label="Menu"]');
+const mobileSidebar=document.querySelector('.desktop-sidebar');
+let mobileNavBackdrop=document.getElementById('mobileNavBackdrop');
+let mobileNavClose=document.getElementById('mobileNavClose');
+
+if(mobileSidebar&&mobileMenuBtn){
+  if(!mobileNavBackdrop){
+    mobileNavBackdrop=document.createElement('button');
+    mobileNavBackdrop.id='mobileNavBackdrop';
+    mobileNavBackdrop.className='mobile-nav-backdrop';
+    mobileNavBackdrop.type='button';
+    mobileNavBackdrop.hidden=true;
+    mobileNavBackdrop.setAttribute('aria-label','Fechar menu');
+    document.body.appendChild(mobileNavBackdrop);
+  }
+  if(!mobileNavClose){
+    mobileNavClose=document.createElement('button');
+    mobileNavClose.id='mobileNavClose';
+    mobileNavClose.className='mobile-nav-close';
+    mobileNavClose.type='button';
+    mobileNavClose.setAttribute('aria-label','Fechar menu');
+    mobileNavClose.textContent='×';
+    mobileSidebar.prepend(mobileNavClose);
+  }
+}
+
+function setMobileMenu(open){
+  const shouldOpen=Boolean(open)&&window.innerWidth<1024;
+  document.body.classList.toggle('mobile-nav-open',shouldOpen);
+  mobileMenuBtn?.setAttribute('aria-expanded',shouldOpen?'true':'false');
+  if(mobileNavBackdrop)mobileNavBackdrop.hidden=!shouldOpen;
+  if(shouldOpen)setTimeout(()=>mobileNavClose?.focus({preventScroll:true}),30);
+}
+
+mobileMenuBtn?.addEventListener('click',e=>{
+  e.preventDefault();
+  e.stopPropagation();
+  setMobileMenu(!document.body.classList.contains('mobile-nav-open'));
+});
+mobileNavBackdrop?.addEventListener('click',()=>setMobileMenu(false));
+mobileNavClose?.addEventListener('click',()=>setMobileMenu(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setMobileMenu(false)});
+window.addEventListener('resize',()=>{if(window.innerWidth>=1024)setMobileMenu(false)});
+
 document.addEventListener('click',e=>{
   const nav=e.target.closest('[data-view],[data-nav]');
-  if(nav){navigate(nav.dataset.view||nav.dataset.nav);if(nav.dataset.tripTarget)activateTripPanel(nav.dataset.tripTarget);if(nav.dataset.editorFocus==='budget')setTimeout(()=>{const section=document.getElementById('budgetEditorSection');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});}},80);}
+  if(nav){
+    navigate(nav.dataset.view||nav.dataset.nav);
+    if(nav.dataset.tripTarget)activateTripPanel(nav.dataset.tripTarget);
+    if(nav.dataset.editorFocus==='budget')setTimeout(()=>{const section=document.getElementById('budgetEditorSection');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});}},80);
+    if(window.innerWidth<1024)setMobileMenu(false);
+  }
   const modal=e.target.closest('[data-modal]');
-  if(modal) openModal(modal.dataset.modal);
+  if(modal){openModal(modal.dataset.modal);if(window.innerWidth<1024)setMobileMenu(false);}
 });
 
 function progressData(){const all=DAYS.flatMap(d=>d.acts);const done=all.filter(a=>state.completed[a.id]).length;return{all:all.length,done,pct:all.length?Math.round(done/all.length*100):0}}
@@ -797,7 +846,7 @@ const navigateV18Base=navigate;navigate=function(view){navigateV18Base(view);if(
 const renderAllV18Base=renderAll;renderAll=function(){renderAllV18Base();renderV18All();};
 document.getElementById('vaultForm')?.addEventListener('submit',e=>{e.preventDefault();travelVault.push({id:crypto.randomUUID?crypto.randomUUID():`vault-${Date.now()}`,title:document.getElementById('vaultTitle').value.trim(),type:document.getElementById('vaultType').value,status:document.getElementById('vaultStatus').value,date:document.getElementById('vaultDate').value,reference:document.getElementById('vaultReference').value.trim(),link:document.getElementById('vaultLink').value.trim(),notes:document.getElementById('vaultNotes').value.trim(),createdAt:new Date().toISOString()});saveTravelVault();e.target.reset();renderV18All();});
 document.getElementById('vaultFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-vault-filter]');if(!b)return;vaultFilter=b.dataset.vaultFilter;renderVault();});
-document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta3',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
+document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta5',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
 document.getElementById('summaryExport')?.addEventListener('click',()=>{const blob=new Blob([summaryText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripzilla-resumo-viagem.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);});
 document.getElementById('summaryCopy')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(summaryText());e.currentTarget.textContent='Copiado ✓';setTimeout(()=>e.currentTarget.textContent='Copiar texto',1200);}catch{openModalText('Não foi possível copiar','Baixe o resumo em arquivo de texto.');}});
 

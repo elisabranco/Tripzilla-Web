@@ -1,0 +1,176 @@
+
+/* Tripzilla 2.0.0 Beta 5 — Mobile navigation + cloud access */
+.mobile-nav-backdrop,
+.mobile-nav-close,
+.tripzilla-cloud-btn-mobile{display:none}
+
+@media(max-width:1023px){
+  body.mobile-nav-open{overflow:hidden!important;touch-action:none}
+
+  .desktop-sidebar{
+    position:fixed!important;
+    inset:0 auto 0 0!important;
+    z-index:10040!important;
+    width:min(86vw,330px)!important;
+    height:100dvh!important;
+    display:flex!important;
+    flex-direction:column!important;
+    gap:0!important;
+    padding:calc(18px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom))!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain;
+    background:var(--surface,#fff)!important;
+    border-right:1px solid var(--line,#e8e0da)!important;
+    box-shadow:18px 0 50px rgba(18,24,32,.22)!important;
+    transform:translate3d(-104%,0,0);
+    visibility:hidden;
+    pointer-events:none;
+    transition:transform .24s ease,visibility .24s ease;
+  }
+  body.mobile-nav-open .desktop-sidebar{
+    transform:translate3d(0,0,0);
+    visibility:visible;
+    pointer-events:auto;
+  }
+
+  .mobile-nav-backdrop{
+    position:fixed;
+    inset:0;
+    z-index:10030;
+    display:block;
+    border:0;
+    padding:0;
+    background:rgba(8,15,25,.5);
+    backdrop-filter:blur(2px);
+  }
+  .mobile-nav-backdrop[hidden]{display:none!important}
+
+  .mobile-nav-close{
+    position:absolute;
+    top:calc(13px + env(safe-area-inset-top));
+    right:12px;
+    z-index:2;
+    display:grid;
+    place-items:center;
+    width:42px;
+    height:42px;
+    padding:0;
+    border:1px solid var(--line,#e8e0da);
+    border-radius:50%;
+    background:var(--surface-2,#fbf8f5);
+    color:var(--text,#17191e);
+    font:700 25px/1 system-ui;
+    cursor:pointer;
+  }
+
+  .desktop-sidebar .sidebar-logo-button{
+    display:flex!important;
+    align-items:center;
+    justify-content:flex-start;
+    width:170px!important;
+    height:78px!important;
+    margin:0 0 10px!important;
+    padding:0!important;
+    border:0!important;
+    background:transparent!important;
+    overflow:hidden;
+    flex:0 0 auto;
+  }
+  .desktop-sidebar .sidebar-logo-button img{
+    width:160px!important;
+    height:76px!important;
+    margin:0!important;
+    object-fit:contain!important;
+  }
+
+  .desktop-sidebar .sidebar-nav{
+    display:grid!important;
+    gap:5px!important;
+    width:100%;
+  }
+  .desktop-sidebar .sidebar-nav-btn{
+    display:flex!important;
+    align-items:center;
+    gap:12px;
+    width:100%;
+    min-height:45px;
+    padding:11px 13px!important;
+    border:0;
+    border-radius:13px;
+    background:transparent;
+    color:var(--text,#17191e);
+    font:700 .88rem/1.2 inherit;
+    text-align:left;
+    cursor:pointer;
+  }
+  .desktop-sidebar .sidebar-nav-btn span{
+    width:23px;
+    flex:0 0 23px;
+    text-align:center;
+    font-size:1.1rem;
+  }
+  .desktop-sidebar .sidebar-nav-btn.active{
+    background:linear-gradient(135deg,#ee3f2d,#df2c20)!important;
+    color:#fff!important;
+  }
+  .desktop-sidebar .sidebar-nav-secondary{
+    margin-top:14px!important;
+    padding-top:12px;
+    border-top:1px solid var(--line,#e8e0da);
+  }
+
+  .tripzilla-cloud-btn-mobile{
+    display:flex!important;
+    align-items:center;
+    justify-content:center;
+    width:100%!important;
+    min-height:46px;
+    margin:2px 0 14px!important;
+    border-radius:14px!important;
+    background:linear-gradient(135deg,#c94b4b,#b83b3b)!important;
+    color:#fff!important;
+    border:0!important;
+    box-shadow:0 9px 20px rgba(185,59,59,.18)!important;
+    font-weight:800!important;
+  }
+
+  .desktop-sidebar .traveler-profile{
+    display:flex!important;
+    align-items:center;
+    gap:10px;
+    margin-top:16px!important;
+    padding-top:15px!important;
+    border-top:1px solid var(--line,#e8e0da);
+  }
+  .desktop-sidebar .traveler-profile>span{
+    width:38px;
+    height:38px;
+    flex:0 0 38px;
+    display:grid;
+    place-items:center;
+    border-radius:50%;
+    background:#f4d6cc;
+    color:#c8433a;
+    font-weight:900;
+  }
+  .desktop-sidebar .traveler-profile b,
+  .desktop-sidebar .traveler-profile small{display:block}
+  .desktop-sidebar .traveler-profile small{margin-top:2px;color:var(--muted,#77706b);font-size:.68rem}
+
+  /* O botão principal da nuvem continua no perfil no desktop.
+     No mobile usamos o atalho no topo do drawer. */
+  .desktop-sidebar .traveler-profile>#tripzillaCloudBtn{display:none!important}
+
+  .mobile-brandbar{z-index:10010!important}
+  .tripzilla-cloud-backdrop{z-index:10080!important}
+}
+
+@media(min-width:1024px){
+  .mobile-nav-backdrop,.mobile-nav-close,.tripzilla-cloud-btn-mobile{display:none!important}
+}
+
+html[data-theme="dark"] .mobile-nav-close{
+  background:#202936!important;
+  color:#f4f7fb!important;
+  border-color:#303b4a!important;
+}

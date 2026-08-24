@@ -60,11 +60,30 @@
       b=document.createElement('button'); b.id='tripzillaCloudBtn'; b.className='tripzilla-cloud-btn'; b.type='button'; b.onclick=open;
       host.appendChild(b);
     }
-    b.dataset.sync=state;
-    if(!session?.user){ b.textContent='☁ Entrar'; b.title='Entrar no Tripzilla'; return; }
+
+    let mb=document.getElementById('tripzillaCloudBtnMobile');
+    if(!mb){
+      const firstNav=document.querySelector('.desktop-sidebar .sidebar-nav');
+      if(firstNav){
+        mb=document.createElement('button');
+        mb.id='tripzillaCloudBtnMobile';
+        mb.className='tripzilla-cloud-btn tripzilla-cloud-btn-mobile';
+        mb.type='button';
+        mb.onclick=()=>{
+          document.body.classList.remove('mobile-nav-open');
+          const overlay=document.getElementById('mobileNavBackdrop');
+          if(overlay)overlay.hidden=true;
+          document.getElementById('mobileMenuBtn')?.setAttribute('aria-expanded','false');
+          open();
+        };
+        firstNav.parentNode.insertBefore(mb,firstNav);
+      }
+    }
+
     const labels={saving:'☁ Salvando…',saved:'☁ Salvo ✓',offline:'☁ Offline',error:'☁ Erro',conflict:'☁ Conflito',loading:'☁ Carregando…'};
-    b.textContent=labels[state]||'☁ Nuvem ✓';
-    b.title=detail||session.user.email||'Tripzilla na nuvem';
+    const label=session?.user?(labels[state]||'☁ Nuvem ✓'):'☁ Entrar';
+    const title=session?.user?(detail||session.user.email||'Tripzilla na nuvem'):'Entrar no Tripzilla';
+    [b,mb].filter(Boolean).forEach(btn=>{btn.dataset.sync=state;btn.textContent=label;btn.title=title;});
   }
 
   function setStatus(msg,type=''){
@@ -171,7 +190,7 @@
       const check={}; const checkState={}; for(const row of checkR.data||[]){(check[row.group_name]??=[]).push(row.label);const idx=check[row.group_name].length-1;checkState[row.metadata?.source_key||`${row.group_name}-${idx}`]=Boolean(row.completed)}
       const completed={}; for(const it of itemsR.data||[])if(it.completed)completed[it.metadata?.source_id||it.id]=true;
       const meta=trip.metadata||{};
-      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta4',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta4'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
+      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta5',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta5'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
       state.completed=completed; state.checklist=checkState; state.rate=finite(meta.rate,state.rate||31.5);
       state.expenses=(expR.data||[]).map(e=>({id:e.metadata?.source_id||e.id,desc:e.description,category:e.category,yen:Number(e.amount_jpy??e.amount)||0,date:e.expense_date}));
       state.collections=Object.fromEntries((colR.data||[]).map(c=>[c.collection_type,Number(c.quantity)||0]));
