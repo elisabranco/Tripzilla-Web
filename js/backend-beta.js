@@ -94,8 +94,8 @@
   async function sendLink(){
     const email=document.getElementById('cloudEmail')?.value.trim(); if(!email)return setStatus('Digite seu e-mail.','error');
     setStatus('Enviando link…'); const redirectTo=location.origin+location.pathname;
-    const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo,shouldCreateUser:true}});
-    if(error)return setStatus(error.message||'Não foi possível enviar o link.','error');
+    const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo,shouldCreateUser:false}});
+    if(error){const msg=String(error.message||'');return setStatus(/signups|user not found|not found/i.test(msg)?'Este e-mail não está autorizado no Tripzilla.':(msg||'Não foi possível enviar o link.'),'error');}
     setStatus('Link enviado. Abra seu e-mail para entrar.','ok');
   }
 
@@ -171,7 +171,7 @@
       const check={}; const checkState={}; for(const row of checkR.data||[]){(check[row.group_name]??=[]).push(row.label);const idx=check[row.group_name].length-1;checkState[row.metadata?.source_key||`${row.group_name}-${idx}`]=Boolean(row.completed)}
       const completed={}; for(const it of itemsR.data||[])if(it.completed)completed[it.metadata?.source_id||it.id]=true;
       const meta=trip.metadata||{};
-      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta3',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta3'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
+      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta4',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta4'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
       state.completed=completed; state.checklist=checkState; state.rate=finite(meta.rate,state.rate||31.5);
       state.expenses=(expR.data||[]).map(e=>({id:e.metadata?.source_id||e.id,desc:e.description,category:e.category,yen:Number(e.amount_jpy??e.amount)||0,date:e.expense_date}));
       state.collections=Object.fromEntries((colR.data||[]).map(c=>[c.collection_type,Number(c.quantity)||0]));
@@ -258,15 +258,33 @@
   window.addEventListener('beforeunload',()=>{if(session?.user&&syncReady&&fingerprint(buildSnapshot())!==baselineFingerprint)localStorage.setItem('tripzilla_cloud_unsynced','1')});
   setInterval(detectLocalChanges,SYNC_POLL_MS);
 
+  async function authorizeSession(nextSession){
+    session=nextSession;
+    syncReady=false; baselineFingerprint=''; serverUpdatedAt=null;
+    if(!session?.user){localStorage.removeItem(TRIP_ID_KEY);lockPublicShell();setButtonState('idle');return false}
+    setButtonState('loading','Verificando autorização…');
+    try{
+      const {data,error}=await cloud.from('app_authorized_users').select('access_role').eq('user_id',session.user.id).maybeSingle();
+      if(error)throw error;
+      if(!data){
+        await cloud.auth.signOut();
+        session=null; localStorage.removeItem(TRIP_ID_KEY); lockPublicShell(); setButtonState('idle');
+        return false;
+      }
+      return true;
+    }catch(err){
+      console.error('[Tripzilla Access]',err);
+      await cloud.auth.signOut();
+      session=null; localStorage.removeItem(TRIP_ID_KEY); lockPublicShell(); setButtonState('error','Não foi possível validar seu acesso.');
+      return false;
+    }
+  }
+
   styles(); setButtonState('idle');
-  cloud.auth.getSession().then(({data})=>{
-    session=data.session;
-    if(session?.user){setButtonState('loading');loadCloudTrip(false)}
-    else{lockPublicShell()}
+  cloud.auth.getSession().then(async ({data})=>{
+    if(await authorizeSession(data.session)) loadCloudTrip(false);
   });
   cloud.auth.onAuthStateChange((_event,next)=>{
-    session=next; syncReady=false; baselineFingerprint=''; serverUpdatedAt=null;
-    if(next?.user){setButtonState('loading');setTimeout(()=>loadCloudTrip(false),0)}
-    else{localStorage.removeItem(TRIP_ID_KEY);lockPublicShell()}
+    setTimeout(async()=>{if(await authorizeSession(next))loadCloudTrip(false)},0);
   });
 })();
