@@ -7,7 +7,7 @@ function ensureTripDataDefaults(data){
   const defaults=deepClone(window.TRIPZILLA_DEFAULT_DATA||{});
   const next=data&&typeof data==='object'?data:{};
   next.schemaVersion=4;
-  next.appVersion='2.0.0-beta1';
+  next.appVersion='2.0.0-beta2';
   next.meta={...(defaults.meta||{}),...(next.meta||{})};
   ['title','countryCode','startDate','endDate','travelers','greeting','intro','badge','godzukiTip','nextAction','nextActionNote','routeSummary'].forEach(key=>{if(!String(next.meta?.[key]??'').trim()&&defaults.meta?.[key]!=null)next.meta[key]=defaults.meta[key];});
   const currentFlights=next.flights||{};
@@ -85,7 +85,7 @@ const storage = (() => {
 const SETTINGS_STORAGE_KEY = 'tripzilla-ui-settings';
 const AUTO_BACKUP_KEY = 'tripzilla-auto-backups-v194';
 const MAX_AUTO_BACKUPS = 5;
-const APP_VERSION = '2.0.0-beta1';
+const APP_VERSION = '2.0.0-beta2';
 const DEFAULT_UI_SETTINGS = {language:'pt-BR',currency:'JPY',theme:'light',mascotMode:'auto',notifications:true,motion:true};
 let uiSettings = (() => {
   try {
@@ -173,7 +173,7 @@ const MODALS = {
   route:['Como chegar','A integração definitiva abrirá a rota no Google Maps ou Apple Maps e mostrará linha, plataforma, saída e tempo estimado.'],
   stamp:['Carimbo disponível','Godzuki marcou um ponto de carimbo perto da atração. Toque em Coleções para registrar a descoberta.'],
   manhole:['Bueiro artístico','Há um ponto artístico simulado perto da rota. Na versão conectada ao mapa, você receberá uma vibração discreta ao se aproximar.'],
-  alerts:['Central de alertas','🗻 Monte Fuji: acompanhe a melhor janela de visibilidade.\n\n✈️ Voo de ida: saída de GRU às 04:10 em 01/02/2027.\n\n☑️ Preparativos: ainda há tarefas pendentes no checklist.']
+  alerts:['Central de alertas','🗻 Monte Fuji: acompanhe a melhor janela de visibilidade.\n\n✈️ Voos: detalhes privados são carregados após o login.\n\n☑️ Preparativos: consulte seu checklist sincronizado.']
 };
 
 const fmtYen=n=>new Intl.NumberFormat('ja-JP',{style:'currency',currency:'JPY',maximumFractionDigits:0}).format(n);
@@ -796,7 +796,7 @@ const navigateV18Base=navigate;navigate=function(view){navigateV18Base(view);if(
 const renderAllV18Base=renderAll;renderAll=function(){renderAllV18Base();renderV18All();};
 document.getElementById('vaultForm')?.addEventListener('submit',e=>{e.preventDefault();travelVault.push({id:crypto.randomUUID?crypto.randomUUID():`vault-${Date.now()}`,title:document.getElementById('vaultTitle').value.trim(),type:document.getElementById('vaultType').value,status:document.getElementById('vaultStatus').value,date:document.getElementById('vaultDate').value,reference:document.getElementById('vaultReference').value.trim(),link:document.getElementById('vaultLink').value.trim(),notes:document.getElementById('vaultNotes').value.trim(),createdAt:new Date().toISOString()});saveTravelVault();e.target.reset();renderV18All();});
 document.getElementById('vaultFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-vault-filter]');if(!b)return;vaultFilter=b.dataset.vaultFilter;renderVault();});
-document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta1',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
+document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta2',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
 document.getElementById('summaryExport')?.addEventListener('click',()=>{const blob=new Blob([summaryText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripzilla-resumo-viagem.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);});
 document.getElementById('summaryCopy')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(summaryText());e.currentTarget.textContent='Copiado ✓';setTimeout(()=>e.currentTarget.textContent='Copiar texto',1200);}catch{openModalText('Não foi possível copiar','Baixe o resumo em arquivo de texto.');}});
 

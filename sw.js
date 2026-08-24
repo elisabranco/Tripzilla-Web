@@ -1,6 +1,6 @@
-const CACHE='tripzilla-2.0.0-public-beta1';
+const CACHE='tripzilla-2.0.0-public-beta2';
 const APP_SHELL=[
-  './','./index.html','./manifest.webmanifest','./css/styles.css?v=2.0.0-beta1','./js/app.js?v=2.0.0-beta1','./js/backend-beta.js?v=2.0.0-beta1','./data/default-data.js?v=2.0.0-beta1','./config.js?v=2.0.0-beta1',
+  './','./index.html','./manifest.webmanifest','./css/styles.css?v=2.0.0-beta2','./js/app.js?v=2.0.0-beta2','./js/backend-beta.js?v=2.0.0-beta2','./data/default-data.js?v=2.0.0-beta2','./config.js?v=2.0.0-beta2',
   './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png','./assets/icon-192.png','./assets/icon-512.png',
   ...Array.from({length:25},(_,i)=>`./assets/day-stamps-approved/day-${String(i+1).padStart(2,'0')}.png`),
   ...Array.from({length:15},(_,i)=>`./assets/godzuki-carousel/${String(i+1).padStart(2,'0')}-${['explorador','guia-do-japao','ninja','samurai','maquinista-do-shinkansen','chef-de-ramen','fotografo','onsen','festival-matsuri','alpinista-do-monte-fuji','colecionador-de-selos','planejador','especialista-em-orcamento','mochila-cheia-de-souvenirs','viagem-concluida'][i]}.png`)
