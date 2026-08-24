@@ -8,7 +8,7 @@ function ensureTripDataDefaults(data){
   const defaults=deepClone(window.TRIPZILLA_DEFAULT_DATA||{});
   const next=data&&typeof data==='object'?data:{};
   next.schemaVersion=4;
-  next.appVersion='2.0.0-beta5';
+  next.appVersion='2.0.0-beta6';
   next.meta={...(defaults.meta||{}),...(next.meta||{})};
   ['title','countryCode','startDate','endDate','travelers','greeting','intro','badge','godzukiTip','nextAction','nextActionNote','routeSummary'].forEach(key=>{if(!String(next.meta?.[key]??'').trim()&&defaults.meta?.[key]!=null)next.meta[key]=defaults.meta[key];});
   const currentFlights=next.flights||{};
@@ -86,7 +86,7 @@ const storage = (() => {
 const SETTINGS_STORAGE_KEY = 'tripzilla-ui-settings';
 const AUTO_BACKUP_KEY = 'tripzilla-auto-backups-v194';
 const MAX_AUTO_BACKUPS = 5;
-const APP_VERSION = '2.0.0-beta5';
+const APP_VERSION = '2.0.0-beta6';
 const DEFAULT_UI_SETTINGS = {language:'pt-BR',currency:'JPY',theme:'light',mascotMode:'auto',notifications:true,motion:true};
 let uiSettings = (() => {
   try {
@@ -689,13 +689,13 @@ renderAll();
 /* Tripzilla Companion 0.7.1 */
 const COMPANION_MEMORY_KEY='tripzilla_memories_v071';
 let companionMemories=PUBLIC_AUTH_MODE?[]:JSON.parse(storage.getItem(COMPANION_MEMORY_KEY)||'[]');
-let selectedMood='😊', selectedExpenseCategory='🍜 Alimentação', pendingMemoryPhotos=[];
+let selectedMood='😊', selectedExpenseCategory='🍜 Alimentação', pendingMemoryPhotos=[], pendingMemoryFiles=[];
 function fileToDataUrl(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});}
 function renderMemories(){
   const day=document.getElementById('memoryDay'); if(!day)return;
   day.innerHTML=DAYS.map(d=>`<option value="${d.id}">Dia ${d.id} · ${escapeHtml(d.date||'')} · ${escapeHtml(cleanTitle(d.title||''))}</option>`).join('');
   day.value=String(state.activeDay||DAYS[0]?.id||1);
-  const preview=document.getElementById('memoryPhotoPreview'); if(preview)preview.innerHTML=pendingMemoryPhotos.map(src=>`<img src="${src}" alt="Prévia da foto"/>`).join('');
+  const preview=document.getElementById('memoryPhotoPreview'); if(preview)preview.innerHTML=pendingMemoryPhotos.map(src=>`<img src="${src}" alt="Prévia da foto"/>`).join('')+(pendingMemoryFiles.length?`<p class="memory-cloud-note">☁ As fotos serão enviadas para o armazenamento privado ao salvar a memória.</p>`:'');
   const feed=document.getElementById('memoryFeed'); if(feed)feed.innerHTML=companionMemories.length?companionMemories.slice().reverse().map(m=>`<article class="memory-card card"><div class="memory-card-head"><b>Dia ${m.day} ${m.mood||''}</b><small>${new Date(m.createdAt).toLocaleDateString('pt-BR')}</small></div><p>${escapeHtml(m.text||'')}</p>${m.photos?.length?`<div class="memory-card-grid">${m.photos.map(src=>`<img src="${src}" alt="Foto da memória"/>`).join('')}</div>`:''}</article>`).join(''):'<article class="card memory-card"><b>Seu diário começa aqui ✨</b><p>Registre a primeira lembrança da viagem.</p></article>';
 }
 function renderCompanionExpenses(){
@@ -704,9 +704,35 @@ function renderCompanionExpenses(){
 }
 const originalNavigate=navigate;
 navigate=function(view){originalNavigate(view);if(view==='memories')renderMemories();if(view==='expenses')renderCompanionExpenses();document.getElementById('quickSheet')?.classList.remove('open');};
-document.getElementById('memoryPhotos')?.addEventListener('change',async e=>{const files=[...e.target.files].slice(0,6);pendingMemoryPhotos=await Promise.all(files.map(fileToDataUrl));renderMemories();});
+document.getElementById('memoryPhotos')?.addEventListener('change',async e=>{pendingMemoryFiles=[...e.target.files].slice(0,6);pendingMemoryPhotos=await Promise.all(pendingMemoryFiles.map(fileToDataUrl));renderMemories();});
 document.querySelectorAll('[data-mood]').forEach(b=>b.addEventListener('click',()=>{selectedMood=b.dataset.mood;document.querySelectorAll('[data-mood]').forEach(x=>x.classList.toggle('active',x===b));}));
-document.getElementById('saveMemory')?.addEventListener('click',()=>{const textValue=document.getElementById('memoryText').value.trim();if(!textValue&&!pendingMemoryPhotos.length){openModalText('Memória vazia','Escreva algo ou selecione ao menos uma foto.');return;}companionMemories.push({id:Date.now(),day:Number(document.getElementById('memoryDay').value),text:textValue,mood:selectedMood,photos:pendingMemoryPhotos,createdAt:new Date().toISOString()});storage.setItem(COMPANION_MEMORY_KEY,JSON.stringify(companionMemories));document.getElementById('memoryText').value='';pendingMemoryPhotos=[];document.getElementById('memoryPhotos').value='';renderMemories();scheduleAutoBackup('memórias');showToast('Memória salva','Essa lembrança já está guardada no diário da viagem.','success');});
+document.getElementById('saveMemory')?.addEventListener('click',async()=>{
+  const textValue=document.getElementById('memoryText').value.trim();
+  if(!textValue&&!pendingMemoryPhotos.length){openModalText('Memória vazia','Escreva algo ou selecione ao menos uma foto.');return;}
+  const id=crypto.randomUUID?crypto.randomUUID():`memory-${Date.now()}`;
+  const memory={id,day:Number(document.getElementById('memoryDay').value),text:textValue,mood:selectedMood,photos:[...pendingMemoryPhotos],cloudFiles:[],createdAt:new Date().toISOString()};
+  companionMemories.push(memory);
+  storage.setItem(COMPANION_MEMORY_KEY,JSON.stringify(companionMemories));
+  const files=[...pendingMemoryFiles];
+  document.getElementById('memoryText').value='';
+  pendingMemoryPhotos=[];pendingMemoryFiles=[];
+  document.getElementById('memoryPhotos').value='';
+  renderMemories();scheduleAutoBackup('memórias');
+  if(files.length){
+    if(!window.tripzillaFiles?.ready?.()){showToast('Memória salva','O texto foi salvo, mas entre na nuvem e conecte-se para enviar as fotos.','warning');return;}
+    try{
+      showToast('Enviando fotos','Guardando as imagens no espaço privado da viagem…','info');
+      const rows=await window.tripzillaFiles.upload('memory',id,files);
+      const previews=await window.tripzillaFiles.previews(rows.filter(r=>String(r.mime_type||'').startsWith('image/')));
+      memory.cloudFiles=previews;memory.photos=previews.map(r=>r._signedUrl).filter(Boolean);
+      storage.setItem(COMPANION_MEMORY_KEY,JSON.stringify(companionMemories));
+      renderMemories();
+      showToast('Memória salva na nuvem',`${rows.length} ${rows.length===1?'foto enviada':'fotos enviadas'} com acesso privado.`,'success');
+    }catch(err){
+      showToast('Memória salva, fotos pendentes',err?.message||'Não foi possível enviar as fotos agora.','warning');
+    }
+  }else showToast('Memória salva','Essa lembrança já está guardada no diário da viagem.','success');
+});
 document.querySelectorAll('[data-exp-cat]').forEach(b=>b.addEventListener('click',()=>{selectedExpenseCategory=b.dataset.expCat;document.querySelectorAll('[data-exp-cat]').forEach(x=>x.classList.toggle('active',x===b));}));
 document.getElementById('saveQuickExpense')?.addEventListener('click',()=>{const value=Number(document.getElementById('quickExpenseValue').value);if(!value){openModalText('Informe o valor','Digite o valor do gasto em ienes.');return;}state.expenses.push({id:Date.now(),value,label:document.getElementById('quickExpenseLabel').value.trim()||selectedExpenseCategory,category:selectedExpenseCategory,createdAt:new Date().toISOString(),day:state.activeDay});save();document.getElementById('quickExpenseValue').value='';document.getElementById('quickExpenseLabel').value='';renderCompanionExpenses();});
 document.getElementById('clearCompanionExpenses')?.addEventListener('click',()=>{if(confirm('Limpar todos os gastos registrados?')){state.expenses=[];save();renderCompanionExpenses();}});
@@ -801,11 +827,16 @@ function renderVault(){
   const list=document.getElementById('vaultList');if(!list)return;
   list.innerHTML=items.length?items.map(item=>{
     const [statusLabel,statusClass]=vaultStatusData(item.status);const visible=vaultVisibleReferences.has(item.id);const link=safeVaultUrl(item.link);
-    return `<article class="vault-item"><div class="vault-item-head"><div class="vault-item-title"><span class="vault-item-icon">${escapeHtml(V18_TYPE_ICON[item.type]||'•')}</span><div><h3>${escapeHtml(item.title)}</h3><div class="vault-item-meta">${escapeHtml(item.type)} · ${escapeHtml(vaultDateLabel(item.date))}</div></div></div><span class="vault-status ${statusClass}">${statusLabel}</span></div><div class="vault-item-body"><div><div class="vault-reference"><small>REFERÊNCIA / CÓDIGO</small><b>${escapeHtml(visible?(item.reference||'Não informado'):maskReference(item.reference))}</b></div>${item.notes?`<p class="vault-item-notes">${escapeHtml(item.notes)}</p>`:''}</div><div class="vault-item-actions">${item.reference?`<button data-vault-reveal="${escapeHtml(item.id)}" type="button">${visible?'Ocultar':'Mostrar'}</button><button data-vault-copy="${escapeHtml(item.id)}" type="button">Copiar</button>`:''}${link?`<a href="${escapeHtml(link)}" target="_blank" rel="noopener">Abrir link ↗</a>`:''}${!['confirmed','completed'].includes(item.status)?`<button class="vault-confirm" data-vault-confirm="${escapeHtml(item.id)}" type="button">Confirmar</button>`:''}<button class="vault-delete" data-vault-delete="${escapeHtml(item.id)}" type="button">Excluir</button></div></div></article>`;
+    const files=window.tripzillaFiles?.list?.('reservation',item.id)||item.files||[];
+    const fileHtml=files.length?`<div class="vault-files">${files.map(f=>`<span class="vault-file-chip"><button class="vault-file-open" data-vault-file-open="${escapeHtml(f.id)}" type="button">${escapeHtml(f._icon||'📎')} ${escapeHtml(f.file_name||'Arquivo')}</button><button class="vault-file-delete" data-vault-file-delete="${escapeHtml(f.id)}" type="button" aria-label="Excluir anexo">×</button></span>`).join('')}</div>`:'';
+    return `<article class="vault-item"><div class="vault-item-head"><div class="vault-item-title"><span class="vault-item-icon">${escapeHtml(V18_TYPE_ICON[item.type]||'•')}</span><div><h3>${escapeHtml(item.title)}</h3><div class="vault-item-meta">${escapeHtml(item.type)} · ${escapeHtml(vaultDateLabel(item.date))}</div></div></div><span class="vault-status ${statusClass}">${statusLabel}</span></div><div class="vault-item-body"><div><div class="vault-reference"><small>REFERÊNCIA / CÓDIGO</small><b>${escapeHtml(visible?(item.reference||'Não informado'):maskReference(item.reference))}</b></div>${item.notes?`<p class="vault-item-notes">${escapeHtml(item.notes)}</p>`:''}${fileHtml}</div><div class="vault-item-actions">${item.reference?`<button data-vault-reveal="${escapeHtml(item.id)}" type="button">${visible?'Ocultar':'Mostrar'}</button><button data-vault-copy="${escapeHtml(item.id)}" type="button">Copiar</button>`:''}${link?`<a href="${escapeHtml(link)}" target="_blank" rel="noopener">Abrir link ↗</a>`:''}<label class="vault-upload-inline">📎 Anexar<input data-vault-upload="${escapeHtml(item.id)}" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple></label>${!['confirmed','completed'].includes(item.status)?`<button class="vault-confirm" data-vault-confirm="${escapeHtml(item.id)}" type="button">Confirmar</button>`:''}<button class="vault-delete" data-vault-delete="${escapeHtml(item.id)}" type="button">Excluir</button></div></div></article>`;
   }).join(''):'<div class="vault-empty"><b>Nenhum item neste filtro.</b><p>Use o formulário para adicionar uma reserva ou documento.</p></div>';
   list.querySelectorAll('[data-vault-reveal]').forEach(b=>b.addEventListener('click',()=>{vaultVisibleReferences.has(b.dataset.vaultReveal)?vaultVisibleReferences.delete(b.dataset.vaultReveal):vaultVisibleReferences.add(b.dataset.vaultReveal);renderVault();}));
   list.querySelectorAll('[data-vault-copy]').forEach(b=>b.addEventListener('click',async()=>{const item=travelVault.find(x=>x.id===b.dataset.vaultCopy);if(!item?.reference)return;try{await navigator.clipboard.writeText(item.reference);b.textContent='Copiado ✓';setTimeout(()=>renderVault(),900);}catch{openModalText('Não foi possível copiar','Selecione e copie o código manualmente.');}}));
   list.querySelectorAll('[data-vault-confirm]').forEach(b=>b.addEventListener('click',()=>{const item=travelVault.find(x=>x.id===b.dataset.vaultConfirm);if(item){item.status='confirmed';saveTravelVault();renderV18All();}}));
+  list.querySelectorAll('[data-vault-upload]').forEach(input=>input.addEventListener('change',async()=>{const files=[...input.files];if(!files.length)return;try{showToast('Enviando anexo','Guardando o arquivo no espaço privado…','info');await window.tripzillaFiles?.upload?.('reservation',input.dataset.vaultUpload,files);renderVault();showToast('Anexo salvo',`${files.length} ${files.length===1?'arquivo enviado':'arquivos enviados'} para a nuvem.`,'success');}catch(err){showToast('Não foi possível anexar',err?.message||'Tente novamente.','error');}finally{input.value='';}}));
+  list.querySelectorAll('[data-vault-file-open]').forEach(b=>b.addEventListener('click',async()=>{try{await window.tripzillaFiles?.open?.(b.dataset.vaultFileOpen);}catch(err){showToast('Não foi possível abrir',err?.message||'Tente novamente.','error');}}));
+  list.querySelectorAll('[data-vault-file-delete]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Excluir este anexo privado?'))return;try{await window.tripzillaFiles?.remove?.(b.dataset.vaultFileDelete);renderVault();showToast('Anexo excluído','O arquivo foi removido do armazenamento privado.','success');}catch(err){showToast('Não foi possível excluir',err?.message||'Tente novamente.','error');}}));
   list.querySelectorAll('[data-vault-delete]').forEach(b=>b.addEventListener('click',()=>{if(!confirm('Excluir este item da central?'))return;travelVault=travelVault.filter(x=>x.id!==b.dataset.vaultDelete);saveTravelVault();renderV18All();}));
 }
 function countdownV18(){const target=new Date(`${tripData.meta.startDate}T00:00:00-03:00`),now=new Date(),ms=Math.max(0,target-now),totalDays=Math.ceil(ms/86400000),months=Math.floor(totalDays/30),weeks=Math.floor((totalDays%30)/7),days=totalDays%7,hours=Math.max(0,Math.floor((ms%86400000)/3600000));return{totalDays,months,weeks,days,hours};}
@@ -844,9 +875,19 @@ function renderV18Home(){const c=countdownV18(),s=summaryStats();text('homeV18Co
 function renderV18All(){renderV18Home();renderPretrip();renderVault();renderSummary();}
 const navigateV18Base=navigate;navigate=function(view){navigateV18Base(view);if(view==='pretrip')renderPretrip();if(view==='vault')renderVault();if(view==='summary')renderSummary();};
 const renderAllV18Base=renderAll;renderAll=function(){renderAllV18Base();renderV18All();};
-document.getElementById('vaultForm')?.addEventListener('submit',e=>{e.preventDefault();travelVault.push({id:crypto.randomUUID?crypto.randomUUID():`vault-${Date.now()}`,title:document.getElementById('vaultTitle').value.trim(),type:document.getElementById('vaultType').value,status:document.getElementById('vaultStatus').value,date:document.getElementById('vaultDate').value,reference:document.getElementById('vaultReference').value.trim(),link:document.getElementById('vaultLink').value.trim(),notes:document.getElementById('vaultNotes').value.trim(),createdAt:new Date().toISOString()});saveTravelVault();e.target.reset();renderV18All();});
+document.getElementById('vaultForm')?.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const item={id:crypto.randomUUID?crypto.randomUUID():`vault-${Date.now()}`,title:document.getElementById('vaultTitle').value.trim(),type:document.getElementById('vaultType').value,status:document.getElementById('vaultStatus').value,date:document.getElementById('vaultDate').value,reference:document.getElementById('vaultReference').value.trim(),link:document.getElementById('vaultLink').value.trim(),notes:document.getElementById('vaultNotes').value.trim(),createdAt:new Date().toISOString(),files:[]};
+  const files=[...(document.getElementById('vaultFiles')?.files||[])];
+  travelVault.push(item);saveTravelVault();e.target.reset();renderV18All();
+  if(files.length){
+    if(!window.tripzillaFiles?.ready?.()){showToast('Item salvo','Entre na nuvem e conecte-se para enviar os anexos.','warning');return;}
+    try{showToast('Enviando anexos','Guardando os arquivos no espaço privado…','info');item.files=await window.tripzillaFiles.upload('reservation',item.id,files);renderVault();showToast('Item e anexos salvos',`${files.length} ${files.length===1?'arquivo enviado':'arquivos enviados'} com acesso privado.`,'success');}
+    catch(err){showToast('Item salvo, anexo pendente',err?.message||'Não foi possível enviar o arquivo agora.','warning');}
+  }
+});
 document.getElementById('vaultFilters')?.addEventListener('click',e=>{const b=e.target.closest('[data-vault-filter]');if(!b)return;vaultFilter=b.dataset.vaultFilter;renderVault();});
-document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta5',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
+document.getElementById('vaultExport')?.addEventListener('click',()=>downloadJson({appVersion:'2.0.0-beta6',exportedAt:new Date().toISOString(),items:travelVault},'tripzilla-central-reservas-documentos.json'));
 document.getElementById('summaryExport')?.addEventListener('click',()=>{const blob=new Blob([summaryText()],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tripzilla-resumo-viagem.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);});
 document.getElementById('summaryCopy')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(summaryText());e.currentTarget.textContent='Copiado ✓';setTimeout(()=>e.currentTarget.textContent='Copiar texto',1200);}catch{openModalText('Não foi possível copiar','Baixe o resumo em arquivo de texto.');}});
 
@@ -926,3 +967,5 @@ window.addEventListener('beforeunload',()=>createAutoBackup('fechamento automát
 updateConnectionStatus();renderAutoBackupStatus();setTimeout(()=>createAutoBackup('inicialização'),1200);
 
 renderV18All();
+
+window.addEventListener('tripzilla-files-updated',()=>{try{renderVault();renderMemories();}catch{}});

@@ -13,6 +13,12 @@
   const SYNC_DEBOUNCE_MS = 1800;
   const CLIENT_ID_KEY = 'tripzilla_cloud_client_id';
   const TRIP_ID_KEY = 'tripzilla_cloud_trip_id';
+  const PRIVATE_BUCKET = 'tripzilla-private';
+  const PRIVATE_FILE_MAX = 20 * 1024 * 1024;
+  const PRIVATE_FILE_TYPES = new Set(['application/pdf','image/jpeg','image/png','image/webp','image/heic','image/heif']);
+  let activeTripId = null;
+  let privateFileRows = [];
+
 
   let session = null;
   let panel = null;
@@ -164,6 +170,95 @@
     for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)} return (h>>>0).toString(16);
   }
 
+  function safePathPart(value){
+    return String(value??'item').normalize('NFKD').replace(/[^\w.-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'').slice(0,80)||'item';
+  }
+  function fileKindIcon(row){
+    return row?.mime_type==='application/pdf'?'📄':'🖼️';
+  }
+  async function signedPrivateUrl(row, expiresIn=900){
+    if(!row?.storage_path||!session?.user)return '';
+    const {data,error}=await cloud.storage.from(PRIVATE_BUCKET).createSignedUrl(row.storage_path,expiresIn);
+    if(error)throw error;
+    return data?.signedUrl||'';
+  }
+  function filesFor(entityType,sourceId){
+    return privateFileRows.filter(row=>row.entity_type===entityType&&String(row.entity_source_id)===String(sourceId));
+  }
+  async function refreshPrivateFiles(){
+    if(!activeTripId||!session?.user){privateFileRows=[];return []}
+    const {data,error}=await cloud.from('trip_files').select('*').eq('trip_id',activeTripId).order('created_at');
+    if(error)throw error;
+    privateFileRows=data||[];
+    window.dispatchEvent(new CustomEvent('tripzilla-files-updated'));
+    return privateFileRows;
+  }
+  async function uploadPrivateFiles(entityType,sourceId,files){
+    if(!session?.user||!activeTripId)throw new Error('Entre na sua conta antes de enviar arquivos.');
+    if(!navigator.onLine)throw new Error('Você está offline. Conecte-se para enviar arquivos.');
+    if(!['reservation','memory'].includes(entityType))throw new Error('Tipo de anexo inválido.');
+    const selected=[...(files||[])];
+    if(!selected.length)return [];
+    const uploaded=[];
+    for(const file of selected){
+      const mime=String(file.type||'').toLowerCase();
+      if(!PRIVATE_FILE_TYPES.has(mime))throw new Error(`Formato não permitido: ${file.name}`);
+      if(file.size>PRIVATE_FILE_MAX)throw new Error(`${file.name} ultrapassa o limite de 20 MB.`);
+      const uuid=crypto.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const path=`${activeTripId}/${entityType}/${safePathPart(sourceId)}/${uuid}-${safePathPart(file.name)}`;
+      const {error:upErr}=await cloud.storage.from(PRIVATE_BUCKET).upload(path,file,{cacheControl:'3600',upsert:false,contentType:mime});
+      if(upErr)throw upErr;
+      const {data:row,error:rowErr}=await cloud.from('trip_files').insert({
+        trip_id:activeTripId,
+        entity_type:entityType,
+        entity_source_id:String(sourceId),
+        storage_path:path,
+        file_name:file.name,
+        mime_type:mime,
+        size_bytes:file.size,
+        uploaded_by:session.user.id
+      }).select('*').single();
+      if(rowErr){
+        await cloud.storage.from(PRIVATE_BUCKET).remove([path]).catch(()=>{});
+        throw rowErr;
+      }
+      privateFileRows.push(row);
+      uploaded.push(row);
+    }
+    window.dispatchEvent(new CustomEvent('tripzilla-files-updated'));
+    return uploaded;
+  }
+  async function openPrivateFile(fileId){
+    const row=privateFileRows.find(x=>x.id===fileId);
+    if(!row)throw new Error('Arquivo não encontrado.');
+    const url=await signedPrivateUrl(row,300);
+    if(!url)throw new Error('Não foi possível gerar o acesso temporário.');
+    window.open(url,'_blank','noopener');
+  }
+  async function deletePrivateFile(fileId){
+    const row=privateFileRows.find(x=>x.id===fileId);
+    if(!row)return;
+    const {error:storageError}=await cloud.storage.from(PRIVATE_BUCKET).remove([row.storage_path]);
+    if(storageError)throw storageError;
+    const {error:dbError}=await cloud.from('trip_files').delete().eq('id',row.id);
+    if(dbError)throw dbError;
+    privateFileRows=privateFileRows.filter(x=>x.id!==row.id);
+    window.dispatchEvent(new CustomEvent('tripzilla-files-updated'));
+  }
+  async function previewRows(rows){
+    return Promise.all((rows||[]).map(async row=>({...row,_signedUrl:await signedPrivateUrl(row,3600).catch(()=>''),_icon:fileKindIcon(row)})));
+  }
+  window.tripzillaFiles={
+    ready:()=>Boolean(session?.user&&activeTripId),
+    list:(entityType,sourceId)=>filesFor(entityType,sourceId).map(x=>({...x,_icon:fileKindIcon(x)})),
+    upload:uploadPrivateFiles,
+    open:openPrivateFile,
+    remove:deletePrivateFile,
+    refresh:refreshPrivateFiles,
+    signedUrl:signedPrivateUrl,
+    previews:previewRows
+  };
+
   async function loadCloudTrip(showStatus=false){
     if(!session?.user)return;
     applyingRemote=true; syncReady=false; setButtonState('loading');
@@ -174,7 +269,7 @@
       const trip=(trips||[]).find(t=>t.id===saved)||(trips||[])[0];
       if(!trip){ if(showStatus)setStatus('Sua conta está pronta. A viagem ainda será migrada para a nuvem.','ok'); setButtonState('saved'); return; }
       localStorage.setItem(TRIP_ID_KEY,trip.id); serverUpdatedAt=trip.updated_at;
-      const [daysR,itemsR,resR,checkR,expR,colR,memR,setR]=await Promise.all([
+      const [daysR,itemsR,resR,checkR,expR,colR,memR,setR,fileR]=await Promise.all([
         cloud.from('itinerary_days').select('*').eq('trip_id',trip.id).order('sort_order'),
         cloud.from('itinerary_items').select('*').eq('trip_id',trip.id).order('sort_order'),
         cloud.from('reservations').select('*').eq('trip_id',trip.id),
@@ -182,22 +277,32 @@
         cloud.from('expenses').select('*').eq('trip_id',trip.id).order('expense_date'),
         cloud.from('collections').select('*').eq('trip_id',trip.id),
         cloud.from('memories').select('*').eq('trip_id',trip.id).order('created_at'),
-        cloud.from('app_settings').select('*').eq('user_id',session.user.id).maybeSingle()
+        cloud.from('app_settings').select('*').eq('user_id',session.user.id).maybeSingle(),
+        cloud.from('trip_files').select('*').eq('trip_id',trip.id).order('created_at')
       ]);
-      for(const r of [daysR,itemsR,resR,checkR,expR,colR,memR,setR])if(r.error)throw r.error;
+      for(const r of [daysR,itemsR,resR,checkR,expR,colR,memR,setR,fileR])if(r.error)throw r.error;
+      activeTripId=trip.id; privateFileRows=fileR.data||[];
       const itemsByDay=new Map(); for(const it of itemsR.data||[]){if(!itemsByDay.has(it.day_id))itemsByDay.set(it.day_id,[]);itemsByDay.get(it.day_id).push(it)}
       const days=(daysR.data||[]).map(d=>({id:d.day_number,date:shortDate(d.date),wd:d.metadata?.wd||weekday(d.date),region:d.region||'other',title:d.title,sub:d.subtitle||'',photo:d.metadata?.photo||'tokyo',hotel:d.hotel||'',transport:d.transport||'',cost:Number(d.estimated_cost_jpy)||0,acts:(itemsByDay.get(d.id)||[]).map((it,i)=>({id:it.metadata?.source_id||`${d.day_number}${String.fromCharCode(97+i)}`,t:it.title,opt:Boolean(it.optional)})),tip:d.tip||''}));
       const check={}; const checkState={}; for(const row of checkR.data||[]){(check[row.group_name]??=[]).push(row.label);const idx=check[row.group_name].length-1;checkState[row.metadata?.source_key||`${row.group_name}-${idx}`]=Boolean(row.completed)}
       const completed={}; for(const it of itemsR.data||[])if(it.completed)completed[it.metadata?.source_id||it.id]=true;
       const meta=trip.metadata||{};
-      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta5',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta5'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
+      tripData=ensureTripDataDefaults({schemaVersion:4,appVersion:'2.0.0-beta6',meta:{appName:'Tripzilla',slogan:'Seu companheiro de viagem',title:trip.title,countryCode:trip.destination_country||'JP',startDate:trip.start_date,endDate:trip.end_date,travelers:meta.travelers||session.user.email,greeting:`Olá, ${meta.travelers||'viajante'}! 👋`,intro:meta.intro||'Sua viagem está sincronizada com a nuvem.',badge:'🧳 SUA VIAGEM',godzukiTip:meta.godzukiTip||'Dados carregados com segurança do Supabase.',nextAction:meta.nextAction||'Revisar preparativos',nextActionNote:meta.nextActionNote||'Continue organizando sua viagem.',routeSummary:meta.routeSummary||'',version:'2.0.0-beta6'},flights:meta.flights||window.TRIPZILLA_DEFAULT_DATA.flights,reservations:reservationsSummary(resR.data||[]),days:days.length?days:window.TRIPZILLA_DEFAULT_DATA.days,budget:Array.isArray(meta.budget)?meta.budget:window.TRIPZILLA_DEFAULT_DATA.budget,checklist:check,budgetSettings:meta.budgetSettings||window.TRIPZILLA_DEFAULT_DATA.budgetSettings,map:meta.map||{hotels:[],discoveries:[]}});
       state.completed=completed; state.checklist=checkState; state.rate=finite(meta.rate,state.rate||31.5);
       state.expenses=(expR.data||[]).map(e=>({id:e.metadata?.source_id||e.id,desc:e.description,category:e.category,yen:Number(e.amount_jpy??e.amount)||0,date:e.expense_date}));
       state.collections=Object.fromEntries((colR.data||[]).map(c=>[c.collection_type,Number(c.quantity)||0]));
       if(setR.data){uiSettings={...uiSettings,language:setR.data.language,currency:setR.data.currency,theme:setR.data.theme,mascotMode:setR.data.mascot_mode,notifications:setR.data.notifications,motion:setR.data.motion}}
-      travelVault=(resR.data||[]).map(r=>({id:r.metadata?.source_id||r.id,title:r.title,type:r.type,status:r.status,date:r.reservation_date,provider:r.provider,reference:r.reference,notes:r.notes,link:r.link,amount:r.amount,currency:r.currency}));
+      travelVault=(resR.data||[]).map(r=>{
+        const sourceId=r.metadata?.source_id||r.id;
+        return {id:sourceId,title:r.title,type:r.type,status:r.status,date:r.reservation_date,provider:r.provider,reference:r.reference,notes:r.notes,link:r.link,amount:r.amount,currency:r.currency,files:filesFor('reservation',sourceId).map(x=>({...x,_icon:fileKindIcon(x)}))};
+      });
       if(typeof companionMemories!=='undefined'){
-        companionMemories=(memR.data||[]).map(m=>({id:m.metadata?.source_id||m.id,day:m.day_id?(daysR.data||[]).find(d=>d.id===m.day_id)?.day_number||1:1,text:m.text||'',mood:m.mood||'',photos:[],createdAt:m.created_at}));
+        const memoryRows=await Promise.all((memR.data||[]).map(async m=>{
+          const sourceId=m.metadata?.source_id||m.id;
+          const photos=await previewRows(filesFor('memory',sourceId).filter(f=>String(f.mime_type||'').startsWith('image/')));
+          return {id:sourceId,day:m.day_id?(daysR.data||[]).find(d=>d.id===m.day_id)?.day_number||1:1,text:m.text||'',mood:m.mood||'',photos:photos.map(p=>p._signedUrl).filter(Boolean),cloudFiles:photos,createdAt:m.created_at};
+        }));
+        companionMemories=memoryRows;
         localStorage.setItem('tripzilla_memories_v071',JSON.stringify(companionMemories));
       }
       syncDataReferences();
@@ -213,7 +318,7 @@
 
   function lockPublicShell(){
     applyingRemote=true; syncReady=false; pendingOffline=false; syncQueued=false;
-    clearTimeout(syncTimer); baselineFingerprint=''; serverUpdatedAt=null;
+    clearTimeout(syncTimer); baselineFingerprint=''; serverUpdatedAt=null; activeTripId=null; privateFileRows=[];
     try{
       tripData=ensureTripDataDefaults(deepClone(window.TRIPZILLA_DEFAULT_DATA));
       state.completed={}; state.checklist={}; state.expenses=[];
