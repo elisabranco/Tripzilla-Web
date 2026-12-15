@@ -272,7 +272,7 @@ function renderPlanning(){
   const itineraryPct=DAYS.length?100:0;
   const flightPct=Math.min(100,Math.round(flights/2*100));
   const readiness=Math.round((checklist.pct+flightPct+itineraryPct+budgetPct)/4);
-  text('planningScore',`${readiness}%`);const readinessEl=document.querySelector('.readiness-score');if(readinessEl)readinessEl.style.background=`conic-gradient(var(--red) 0 ${readiness}%, #f1e8e2 ${readiness}% 100%)`;
+  text('planningScore',`${readiness}%`);const readinessEl=document.querySelector('.readiness-score');if(readinessEl)readinessEl.style.setProperty('--completed',readiness+'%');if(readinessEl)readinessEl.style.background=`conic-gradient(var(--red) 0 ${readiness}%, #f1e8e2 ${readiness}% 100%)`;
   text('planningChecklist',`${checklist.done}/${checklist.all}`);
   text('planningChecklistStatus',checklist.pct===100?'concluído':`${checklist.pct}% concluído`);
   text('planningFlights',`${flights}/2`);
@@ -334,11 +334,11 @@ function applyTheme(theme){
   document.documentElement.dataset.theme=theme;
   localStorage.setItem('tripzilla-theme',theme);
   document.querySelectorAll('.theme-toggle').forEach(b=>b.textContent=theme==='dark'?'☀ Tema claro':'☾ Tema escuro');
-  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#11151d':'#f6f3ef';
+  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#141514':'#f6f3ef';
   window.syncTripMapTheme?.();
 }
 applyTheme(localStorage.getItem('tripzilla-theme')||'light');
-document.querySelectorAll('.theme-toggle').forEach(b=>b.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')));
+document.querySelectorAll('.theme-toggle').forEach(b=>b.addEventListener('click',()=>{uiSettings.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';persistUiSettings();applyUiSettings();syncSettingsForm()}));
 
 function renderDayPicker(){
   const picker=document.getElementById('dayPicker');
@@ -437,7 +437,7 @@ document.getElementById('importInput').addEventListener('change',async e=>{const
 function applyUiSettings(){
   const root=document.documentElement;
   root.dataset.theme=uiSettings.theme==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):uiSettings.theme;
-  window.syncTripMapTheme?.();
+  applyTheme(root.dataset.theme);
 }
 
 function watchSystemThemeChange(){
@@ -854,7 +854,7 @@ function pretripDeadlines(){
 function renderPretrip(){
   const c=countdownV18();text('pretripMonths',c.months);text('pretripWeeks',c.weeks);text('pretripDays',c.days);text('pretripHours',c.hours);text('pretripCountdownText',c.totalDays?`Faltam ${c.totalDays} dias para o início do roteiro em ${dateLabel(tripData.meta.startDate)}.`:'A viagem já começou — aproveitem cada etapa!');
   let phase='Planejamento tranquilo',icon='🧭';if(c.totalDays<=7){phase='Semana do embarque';icon='✈️'}else if(c.totalDays<=30){phase='Ajustes finais';icon='🧳'}else if(c.totalDays<=90){phase='Reservas prioritárias';icon='🎟️'}else if(c.totalDays<=180){phase='Organização ativa';icon='🗓️'}text('pretripPhase',phase);text('pretripPhaseIcon',icon);
-  const check=checklistData(),vaultPct=travelVault.length?Math.round(travelVault.filter(x=>['confirmed','completed'].includes(x.status)).length/travelVault.length*100):0;const score=Math.round(check.pct*.6+vaultPct*.3+10);text('pretripScore',`${score}%`);const ring=document.getElementById('pretripScoreRing');if(ring)ring.style.background=`conic-gradient(var(--red) 0 ${score}%, #eee5dd ${score}% 100%)`;text('pretripScoreTitle',score>=85?'Prontos para embarcar':score>=60?'Preparação bem encaminhada':score>=35?'Construindo a base':'Começando a organizar');text('pretripScoreText',`${check.done} de ${check.all} tarefas e ${travelVault.filter(x=>['confirmed','completed'].includes(x.status)).length} de ${travelVault.length} itens da central estão resolvidos.`);
+  const check=checklistData(),vaultPct=travelVault.length?Math.round(travelVault.filter(x=>['confirmed','completed'].includes(x.status)).length/travelVault.length*100):0;const score=Math.round(check.pct*.6+vaultPct*.3+10);text('pretripScore',`${score}%`);const ring=document.getElementById('pretripScoreRing');if(ring)ring.style.setProperty('--completed',score+'%');if(ring)ring.style.background=`conic-gradient(var(--red) 0 ${score}%, #eee5dd ${score}% 100%)`;text('pretripScoreTitle',score>=85?'Prontos para embarcar':score>=60?'Preparação bem encaminhada':score>=35?'Construindo a base':'Começando a organizar');text('pretripScoreText',`${check.done} de ${check.all} tarefas e ${travelVault.filter(x=>['confirmed','completed'].includes(x.status)).length} de ${travelVault.length} itens da central estão resolvidos.`);
   const tasks=Object.entries(CHECKLIST).flatMap(([group,items])=>items.map((label,index)=>({id:`${group}-${index}`,group,label,done:!!state.checklist[`${group}-${index}`]}))).filter(x=>!x.done).slice(0,6);const taskList=document.getElementById('pretripCriticalList');if(taskList)taskList.innerHTML=tasks.length?tasks.map(x=>`<label class="pretrip-task"><input type="checkbox" data-pretrip-check="${escapeHtml(x.id)}"><span><b>${escapeHtml(x.label)}</b><small>${escapeHtml(x.group)}</small></span><em>Pendente</em></label>`).join(''):'<div class="pretrip-empty">✓ Todas as tarefas do checklist foram concluídas.</div>';taskList?.querySelectorAll('[data-pretrip-check]').forEach(input=>input.addEventListener('change',()=>{state.checklist[input.dataset.pretripCheck]=input.checked;save();renderV18All();renderChecklist();renderHome();renderPlanning();}));
   const deadlines=document.getElementById('pretripDeadlineList');if(deadlines)deadlines.innerHTML=pretripDeadlines().map(item=>{const remaining=daysUntil(item.date);const urgency=remaining<0?'Prazo passado':remaining===0?'Hoje':`${remaining} dias`;return`<article class="pretrip-deadline"><time>${escapeHtml(new Date(`${item.date}T12:00:00`).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.',''))}</time><div><b>${item.icon} ${escapeHtml(item.title)}</b><small>${escapeHtml(item.detail)}</small></div><em>${escapeHtml(urgency)}</em></article>`;}).join('');
   const attention=vaultPendingItems().slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')).slice(0,4),vaultList=document.getElementById('pretripVaultList');if(vaultList)vaultList.innerHTML=attention.length?attention.map(item=>`<article class="pretrip-vault-item"><span>${escapeHtml(V18_TYPE_ICON[item.type]||'•')}</span><div><b>${escapeHtml(item.title)}</b><small>${escapeHtml(vaultDateLabel(item.date))}</small></div><em>${escapeHtml(vaultStatusData(item.status)[0])}</em></article>`).join(''):'<div class="pretrip-empty">✓ Não há pendências na central de viagem.</div>';

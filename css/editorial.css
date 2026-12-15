@@ -61,3 +61,170 @@ html body .sidebar-nav-btn span svg{display:block}
 @media(min-width:761px){html body .view .summary-hero-art{min-height:220px!important}}
 @media(min-width:1100px){html body .app-shell{padding-right:78px!important}html body #companionFab{right:14px!important;width:46px!important;height:46px!important}html body .desktop-topbar-actions button{white-space:nowrap!important;font-size:13px!important;padding:10px!important}html body #topGreeting{font-size:22px!important}}
 @media(min-width:760px){html body .desktop-topbar-actions{flex-wrap:wrap}}
+
+/* Tripzilla • Noite. The layer takes precedence over legacy !important theme rules. */
+@layer noite {
+html[data-theme=dark]{
+ --bg:#141514!important;--surface:#1d1e1c!important;--surface-2:#282926!important;
+ --text:#f5f1e7!important;--muted:#b8b8ae!important;--line:#373934!important;
+ --red:#ff896b!important;--red-dark:#ffa187!important;--green:#91cdb3!important;
+ --purple:#c4b7df!important;--blue:#a6cbd1!important;--orange:#e8b87e!important;
+ --shadow:none!important;--radius:10px!important;--ink:#171813;--accent-bg:#392821;--field:#191a18;
+ color-scheme:dark;
+}
+html[data-theme=dark] body{
+ background:var(--bg)!important;color:var(--text)!important;
+ & :where(.app-shell,.desktop-topbar,.mobile-brandbar,.bottom-nav,.desktop-sidebar,.mobile-bottomnav,.view.active,.app-shell main){
+  background:var(--bg)!important;color:var(--text)!important;box-shadow:none!important;border-color:var(--line)!important;
+ }
+ & :where(.app-shell,.desktop-sidebar,.modal-sheet,.quick-sheet,.tripzilla-cloud-panel,.app-toast,#ed-tip) :where(h1,h2,h3,h4,p,b,strong,small,span,label,li,div,button,article,section,aside,header,details,summary,dl,dd,dt,code,em,a):not(:where(#tripMap *, .leaflet-container *, .leaflet-container)){
+  border-color:var(--line)!important;box-shadow:none!important;text-shadow:none!important;color:var(--text)!important;
+ }
+ & :is(.app-shell,.desktop-sidebar,.modal-sheet,.quick-sheet,.tripzilla-cloud-panel) :is(p,small,dt,.timeline-meta,.day-meta,.muted,.ed-flight,.editor-note,.map-status,.day-location,.tripzilla-cloud-meta):not(:where(#tripMap *)){color:var(--muted)!important}
+ & :is(.card,.card-soft,.panel,.selected-card,.day-card,.planning-card,.check-group,.flight-card,.metric-card,.collection-card,.collection-tip,.trip-summary,.memory-card,.expense-entry,.expense-history,.budget-item,.vault-item,.editor-section,.editor-header,.editor-toolbar,.day-editor-sidebar,.day-editor-form,.budget-settings-grid,.budget-editor-summary,.budget-editor-row,.planning-metrics>*,.summary-metric-grid>*,.vault-metrics>*,.budget-top-grid>*,.auto-backup-card,.backup-grid>*,.data-maintenance,.rate-field,.expense-form,.modal-sheet,.modal-content,.quick-sheet-panel,.quick-sheet-card,.tripzilla-cloud-panel,.app-toast,.map-form-block,.godzuki-wardrobe,.journey-collection-showcase,.context-godzuki,.godzuki-nudge,.v18-hub-card,.shortcut,.nearby-list article,.place-card,.day-overview,#ed-tip){
+  background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:12px!important;box-shadow:none!important;color:var(--text)!important
+ }
+ & :is(.v18-page-hero,.screen-head,.summary-hero,.trip-summary,.mobile-page-head,.map-heading,.view-heading,.traveler-profile,.editor-header,.desktop-topbar-actions>*,#topDateRange,.sidebar-nav-btn,.nav-btn,.icon-btn,.theme-toggle,.section-head,.trip-tabs,.day-picker,.filter-row,.layer-row,.planning-icon,.v18-hub-icon,.metric-icon,.collection-card>span,.shortcut>span,.tripzilla-cloud-btn,.summary-hero-art,.godzuki-carousel-frame,.godzuki-carousel-stage){
+  background:none!important;border:0!important;box-shadow:none!important
+ }
+ & :is(.v18-page-hero,.screen-head,.summary-hero,.traveler-profile,.editor-header,.trip-summary){border-bottom:1px solid var(--line)!important;border-radius:0!important}
+ & .desktop-sidebar{border-right:1px solid var(--line)!important}
+ & .traveler-profile{border-bottom:none!important;border-top:1px solid var(--line)!important}
+ & :is(.desktop-topbar,.mobile-brandbar){border-bottom:1px solid var(--line)!important}
+ & :is(.mobile-brandbar,.desktop-topbar,.bottom-nav){backdrop-filter:none!important}
+ & .bottom-nav{border-top:1px solid var(--line)!important}
+ & .app-shell :is(h1,h2,h3,h4){font-weight:700!important;line-height:1.12!important}
+ & :is(.desktop-topbar,.sidebar-nav,.bottom-nav,.app-shell,.modal-sheet) :is(.eyebrow,.ed-date,.text-btn,.link-btn,.v18-hub-card small,.timeline-time,.collection-card i,.route-link,.text-link,.map-delete,.vault-delete,.delete-btn,.danger-outline-btn,.nav-btn.active,.sidebar-nav-btn.active,.nav-btn.active span,.sidebar-nav-btn.active span,.tripzilla-cloud-btn,.notification-button,.tripzilla-cloud-danger){color:var(--red)!important}
+ & :is(.sidebar-nav-btn,.bottom-nav .nav-btn,.theme-toggle,.icon-btn,.tripzilla-cloud-btn,.notification-button,#topDateRange){color:var(--muted)!important;font-weight:500!important}
+ & .sidebar-nav-btn.active{background:var(--surface-2)!important;font-weight:600!important;border-radius:7px!important}
+ & .sidebar-nav-btn.active::before,& .nav-btn.active::before{background:none!important}
+ & .sidebar-nav-btn span,& .nav-btn span{background:none!important;border:0!important;color:inherit!important}
+ & .icon-btn i,& .notification-button i{background:var(--red)!important;color:var(--ink)!important;border:0!important}
+ & #edition{border-color:var(--line)!important}
+ & #edition :is(h1,.ed-clock div){color:var(--text)!important}
+ & #edition h1{line-height:1!important}
+ & #edition .ed-clock{font-variant-numeric:tabular-nums}
+ & #edition .ed-clock i{color:#98998d!important}
+ & #edition :is(.ed-buddy,.ed-print,.ed-controls button){background:none!important}
+ & #edition-links>div,& :is(.traveler-profile>span,.map-saved-item,.summary-route-chips>*,.planning-actions,.editor-save-state,#editorDayCount,.editor-day-item span,.pretrip-phase>span,.photo-upload-btn,.pretrip-empty,.vault-empty,.empty-state,.pretrip-countdown-units>*,.day-pill,.mood-row button,.expense-category-row button,.filter,.layer,.map-head-actions button,.secondary-btn,.pill-btn,.vault-filters button,.v18-hub-card .v18-hub-icon,.route-stop>span,.explore-chip,.layer span,.place-thumb,.progress-pill,.app-toast-icon,.weather-chip,.editor-file-label,.tripzilla-cloud-secondary,.tripzilla-cloud-close,code){
+  background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;border-radius:7px!important;
+ }
+ & :is(.selected-tip,.info-box,.tip,.day-body,.selected-acts,.selected-meta,.route-stop,.timeline-item,.check-row,.pretrip-task,.pretrip-deadline,.pretrip-vault-item,.summary-progress-row,.expense-row,.budget-item-head,.map-layer-list,.editor-day-item,.trip-tab,.traveler-profile div,.fuji-day,.trip-panel,.pretrip-phase,.modal-godzuki,.tripzilla-cloud-btn,.day-editor-sidebar-head,.planning-hero>div:first-child){
+  background:transparent!important;box-shadow:none!important
+ }
+ & :is(.day-pill,.trip-tab,.sidebar-nav-btn,.filter,.editor-day-item,.nav-btn,.layer,.ed-controls button,.collection-card,.shortcut,.secondary-btn):hover{background:var(--surface-2)!important;color:var(--text)!important}
+ & .trip-tabs{border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:0 0 9px!important}
+ & .trip-tab{border:0!important;border-radius:7px!important;color:var(--muted)!important;font-weight:500!important}
+ & :is(.trip-tab.active,.editor-day-item.active,.vault-filters button.active,.filter.active,.layer.active,.mood-row button.active,.expense-category-row button.active,.explore-chip.active,.day-pill.active,#edition-links button:first-child,.day-num,.editor-save-state){
+  background:var(--accent-bg)!important;color:var(--red)!important;border-color:#74483b!important;font-weight:600!important
+ }
+ & :is(.day-pill,.layer,.filter,.editor-day-item,.explore-chip,.trip-tab) :is(span,small,strong,b){color:inherit!important;background:transparent!important}
+ & :is(.ed-open,.primary-btn,.companion-fab,.tripzilla-cloud-primary,.place-card button,.nearby-list button,.pin,.quick-sheet .primary-btn){
+  background:var(--red)!important;color:var(--ink)!important;border:0!important;box-shadow:none!important;font-weight:700!important
+ }
+ & :is(.primary-btn,.ed-open,.companion-fab) :is(span,b,small,svg){color:var(--ink)!important}
+ & :is(.ed-open,.primary-btn,.companion-fab):hover{background:var(--red-dark)!important}
+ & :is(input:not([type=radio],[type=checkbox],[type=range],[type=color]),select,textarea):not(:where(#tripMap *)){
+  background:var(--field)!important;color:var(--text)!important;border:1px solid #53544d!important;border-radius:7px!important;box-shadow:none!important
+ }
+ & :is(input,textarea)::placeholder{color:#a7a99e!important;opacity:1}
+ & :is(input,button,select,textarea,a,summary):focus-visible{outline:2px solid #ffd099!important;outline-offset:3px!important}
+ & input{accent-color:var(--red)}
+ & :is(.allocation-status,.vault-status,.pretrip-task em,.pretrip-vault-item em,.pretrip-deadline em,.danger-outline-btn,.danger-maintenance,.editor-validation-summary,.vault-privacy-note,.app-toast-status,.budget-remove-btn){
+  background:var(--surface-2)!important;color:var(--orange)!important;border-color:var(--line)!important
+ }
+ & :is(.allocation-status.ok,.vault-status.confirmed,.pretrip-task.done em,.pretrip-vault-item.confirmed em){color:var(--green)!important}
+ & :is(.danger-outline-btn,.danger-maintenance button,.tripzilla-cloud-danger,.allocation-status.over,.editor-validation-summary){color:#ff9a89!important;background:#332320!important}
+ & :is(.trip-progress,.summary-progress-track,.bar){background:var(--line)!important}
+ & :is(.trip-progress,.summary-progress-track)>i{background:var(--red)!important}
+ & :is(.readiness-score,.v18-score-ring){background:conic-gradient(var(--red) var(--completed,0%),var(--line) 0)!important;isolation:isolate;position:relative}
+ & :is(.readiness-score,.v18-score-ring)::before{content:'';position:absolute!important;inset:7px!important;border-radius:50%!important;background:var(--surface)!important;z-index:-1!important}
+ & .v18-score-ring>div{background:var(--surface)!important}
+ & :is(.readiness-score,.v18-score-ring) :is(strong,span,small){position:relative;z-index:1;color:var(--text)!important}
+ & :is(.fuji-card,.v18-hub-card,.card-soft,.day-card,.summary-hero,.pretrip-countdown-card,.v18-page-hero,.trip-summary,.card,.collection-card)::before{box-shadow:none!important;background-image:none!important}
+ & #tripMap{background:#202624!important}
+ & #tripMap .leaflet-tile-pane{filter:invert(1) hue-rotate(170deg) saturate(.48) brightness(1.18)!important}
+ & #tripMap :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-control-zoom a){background:var(--surface)!important;color:var(--text)!important}
+ & .map-grid{background-color:var(--surface-2)!important;filter:brightness(.65) saturate(.5)}
+}
+}
+@layer noite{
+html[data-theme=dark] body{
+ & :is(.mobile-nav-close,.fuji-refresh,.fuji-status,.fuji-score,.round-icon,.title-icon,.timeline-icon,.route-link,.pretrip-deadline time,.selected-title-block>span,.selected-meta>div,.cloud-file-picker,.godzuki-role-pill,.auto-backup-icon,.data-maintenance-grid button,.explore-summary,.map-coordinate-tip,.map-status,.map-label,.vault-metrics article>span,.planning-metrics article>span,.summary-metric-grid article>span,.editor-note,.editor-section summary,.priority-list article,.smart-priority-list button,.quick-sheet-panel button,.modal-sheet button:not(.primary-btn),.modal-sheet .modal-godzuki,.modal-sheet li,.modal-sheet code,.modal-sheet .settings-panel,.modal-sheet .settings-grid,.modal-sheet label,.tripzilla-cloud-secondary,.tripzilla-cloud-close,.app-toast-icon){
+  background:var(--surface-2)!important;color:var(--text)!important;border-color:var(--line)!important;box-shadow:none!important
+ }
+ & :is(.selected-title-block,.day-header,.editor-section summary,.priority-list article,.smart-priority-list button,.modal-sheet label,.modal-sheet .settings-panel,.modal-sheet .settings-grid,.quick-sheet-panel button:not([data-close-quick]),.fuji-status,.route-link,.selected-meta>div,.v18-hub-icon,.vault-metrics article>span,.summary-metric-grid article>span){
+  background:transparent!important;border-radius:0!important
+ }
+ & :is(.smart-priority-list button,.quick-sheet-panel button:not([data-close-quick]),.priority-list article,.selected-meta>div){border:0!important;border-bottom:1px solid var(--line)!important}
+ & .quick-sheet-panel{border-radius:20px 20px 0 0!important}
+ & .quick-sheet-handle{background:#77796f!important}
+ & .quick-sheet-panel button{min-height:48px!important;gap:14px!important;padding:10px!important}
+ & .quick-sheet-panel button span{font-size:15px!important;letter-spacing:-.02em;font-weight:500!important}
+ & .quick-sheet-panel button[data-close-quick]{justify-content:center!important}
+ & :is(.quick-sheet-panel button,.smart-priority-list button,.editor-section summary):hover{background:var(--surface-2)!important}
+ & :is(.editor-note,.map-status,.godzuki-role-pill,.pretrip-deadline time,.timeline-icon,.route-link,.vault-metrics article>span,.summary-metric-grid article>span){color:var(--muted)!important}
+ & .mobile-brandbar .icon-btn{border:none!important}
+ & :is(.modal-sheet,.tripzilla-cloud-panel){border-radius:16px!important}
+ & :is(.modal,.tripzilla-cloud-backdrop,.quick-sheet-backdrop,.mobile-nav-backdrop){background:rgb(5 6 5 / 72%)!important}
+ & :is(.modal-sheet,.tripzilla-cloud-panel) :is(.primary-btn,.tripzilla-cloud-primary){color:var(--ink)!important;background:var(--red)!important;border-radius:8px!important}
+ & .godzuki-carousel-dots button{background:#62635e!important}
+ & .godzuki-carousel-dots button.active{background:var(--red)!important}
+ & :is(.trip-progress,.prep-progress){background:var(--line)!important}
+ & #topDateRange{font-weight:400!important;font-size:13px!important}
+ & .sidebar-nav-btn.active{background:var(--surface-2)!important;color:var(--red)!important}
+ & .sidebar-nav-btn.active span{color:var(--red)!important}
+ & .bottom-nav .nav-btn.active{background:none!important;color:var(--red)!important}
+ & .collection-card{display:grid!important;grid-template-columns:32px 1fr;grid-template-rows:auto auto;column-gap:14px!important;row-gap:5px!important;min-height:92px!important;align-content:center!important;text-align:left!important;padding:18px!important}
+ & .collection-card>span{grid-column:1;grid-row:1/3;align-self:center;width:32px!important;height:32px!important;margin:0!important}
+ & .collection-card b,& .collection-card small{grid-column:2;margin:0!important}
+ & .collection-card small{font:13px Consolas,monospace!important}
+ & .collection-card:hover{border-color:var(--red)!important}
+ & .collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ & :is(.collection-card>span,.quick-sheet-panel button:not([data-close-quick]),.notification-button,.mobile-brandbar button[data-modal=alerts],#todaySearchButton){font-size:0!important}
+ & :is(.collection-card>span,.quick-sheet-panel button:not([data-close-quick]),.notification-button,.mobile-brandbar button[data-modal=alerts],#todaySearchButton)::before{content:'';display:block;width:23px;height:23px;flex:none;background:var(--red)!important;mask:var(--symbol) center / contain no-repeat}
+ & :is(.notification-button,.mobile-brandbar button[data-modal=alerts],#todaySearchButton)::before{background:var(--text)!important;margin:auto}
+ & :is(.notification-button,.mobile-brandbar button[data-modal=alerts]) i{font:600 10px Arial!important}
+ @media(max-width:760px){
+  & .collection-grid{grid-template-columns:1fr!important;gap:0!important}
+  & .collection-grid .collection-card{grid-template-columns:32px minmax(0,1fr) auto!important;grid-template-rows:auto!important;min-height:68px!important;align-items:center!important;background:none!important;border:none!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:12px 4px!important}
+  & .collection-grid .collection-card>span{grid-row:1}
+  & .collection-grid .collection-card small{grid-column:3}
+  & .collection-grid .collection-card b{font-size:16px!important}
+  & .app-shell .screen-head{align-items:center!important}
+  & .app-shell .trip-tab{font-size:14px!important;min-height:44px!important}
+ }
+}
+}
+/* symbols */
+html[data-theme=dark] .collection-card[data-collection=stamps]>span{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M4 17H20V20H4ZM6 14Q6 11 10 11L9 6A3 3 0 1 1 15 6L14 11Q18 11 18 14Z'/%3E%3C/svg%3E")}
+html[data-theme=dark] .collection-card[data-collection=goshuin]>span{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M5 3H19V21H5Q2 20 5 17H19M4 19V5Q4 3 5 3M9 3V12L12 10L15 12V3'/%3E%3C/svg%3E")}
+html[data-theme=dark] .collection-card[data-collection=manholes]>span{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M5 12L12 5L19 12L12 19ZM9 12H15M12 9V15'/%3E%3C/svg%3E")}
+html[data-theme=dark] .collection-card[data-collection=stations]>span{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M5 6Q5 3 12 3Q19 3 19 6V16Q19 18 17 18H7Q5 18 5 16ZM5 11H19M12 4V11M8 15H9M15 15H16M8 18L5 21M16 18L19 21'/%3E%3C/svg%3E")}
+html[data-theme=dark] .collection-card[data-collection=castles]>span{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M12 2V4L5 8H19L12 4M8 8V11L3 14H21L16 11V8M6 14V20M18 14V20M3 21H21M10 21V17H14V21'/%3E%3C/svg%3E")}
+html[data-theme=dark] .collection-card[data-collection=onsen]>span{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M5 12C-6 23 30 23 19 12M7 14Q9 12 7 9T7 4M12 13Q14 11 12 8T12 3M17 14Q19 12 17 9T17 4'/%3E%3C/svg%3E")}
+html[data-theme=dark] .quick-sheet-panel [data-quick-view=memories]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M3 6H8L10 3H14L16 6H21V20H3ZM12 9A4 4 0 1 0 12.01 17A4 4 0 1 0 12 9'/%3E%3C/svg%3E")}
+html[data-theme=dark] .quick-sheet-panel [data-quick-view=expenses]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M20 8V5H5Q2 5 3 9V20H21V9H4M21 13H15V16H21'/%3E%3C/svg%3E")}
+html[data-theme=dark] .quick-sheet-panel [data-view=pretrip]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M4 6H20V21H4ZM4 10H20M8 3V8M16 3V8M8 15L11 18L16 13'/%3E%3C/svg%3E")}
+html[data-theme=dark] .quick-sheet-panel [data-view=vault]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M4 3H15L20 8V21H4ZM8 12H16M8 16H13'/%3E%3C/svg%3E")}
+html[data-theme=dark] .quick-sheet-panel [data-view=summary]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M4 4V21H21M9 16V11M14 16V5M19 16V8'/%3E%3C/svg%3E")}
+html[data-theme=dark] .quick-sheet-panel [data-view=today]{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M2 6L9 3L15 6L22 3V18L15 21L9 18L2 21ZM9 3V18M15 6V21'/%3E%3C/svg%3E")}
+html[data-theme=dark] :is(.notification-button,.mobile-brandbar button[data-modal=alerts]){--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M5 11Q5 4 12 4T19 11V14L21 17H3L5 14ZM10 20Q12 23 14 20M12 2V4'/%3E%3C/svg%3E")}
+html[data-theme=dark] #todaySearchButton{--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.7' stroke-linejoin='round' stroke-linecap='round' d='M18 10A7 7 0 1 0 4 10A7 7 0 1 0 18 10M16 16L21 21'/%3E%3C/svg%3E")}
+@layer noite{
+html[data-theme=dark] body #quickSheet .quick-sheet-panel button{display:flex!important;align-items:center!important;justify-content:flex-start!important;text-align:left!important;gap:13px!important;padding:10px 12px!important}
+html[data-theme=dark] body #quickSheet button[data-close-quick]:not(.quick-sheet-backdrop){justify-content:center!important}
+html[data-theme=dark] body #modal .modal-godzuki{background:none!important}
+html[data-theme=dark] body #modal .modal-sheet{border-radius:18px!important}
+html[data-theme=dark] body #tripView .trip-summary{background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+html[data-theme=dark] body #summaryView .summary-hero{background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important}
+html[data-theme=dark] body #collectionsView .collection-card{border:0!important;border-bottom:1px solid var(--line)!important;background:none!important;border-radius:0!important}
+html[data-theme=dark] body #collectionsView .collection-card:hover{background:var(--surface)!important}
+html[data-theme=dark] body #collectionsView .collection-card span{display:grid!important;place-items:center!important}
+html[data-theme=dark] body #homeView .shortcut>span{background:none!important;border:0!important}
+html[data-theme=dark] body #homeView #edition-links button{font-weight:500!important}
+html[data-theme=dark] body #homeView #edition-links button:first-child{background:var(--surface-2)!important;color:var(--text)!important}
+html[data-theme=dark] body #homeView #edition-links>div{background:none!important;border:1px solid var(--line)!important}
+html[data-theme=dark] body #homeView #edition-links button:hover{color:var(--red)!important}
+html[data-theme=dark] body #homeView .ed-print,html[data-theme=dark] body #homeView .ed-buddy{filter:none!important}
+}
