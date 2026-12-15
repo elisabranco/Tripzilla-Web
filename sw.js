@@ -1,5 +1,5 @@
-const CACHE='tripzilla-2.0.0-public-beta6';
-const APP_SHELL=[
+const CACHE='tripzilla-2.0.0-vintage-01';
+const APP_SHELL=['./css/editorial.css','./js/editorial.js','./assets/Godzuki-Colecionador.png','./assets/Godzuki-Fotografo.png','./assets/Godzuki-Maquinista.png','./assets/Godzuki-Samurai.png','./assets/Godzuki-vintage.png',
   './','./index.html','./manifest.webmanifest','./css/styles.css?v=2.0.0-beta6','./css/mobile-fix.css?v=2.0.0-beta6','./js/app.js?v=2.0.0-beta6','./js/backend-beta.js?v=2.0.0-beta6','./data/default-data.js?v=2.0.0-beta6','./config.js?v=2.0.0-beta6',
   './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png','./assets/icon-192.png','./assets/icon-512.png',
   ...Array.from({length:25},(_,i)=>`./assets/day-stamps-approved/day-${String(i+1).padStart(2,'0')}.png`),
