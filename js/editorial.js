@@ -1,5 +1,5 @@
 (()=>{
-const q=s=>document.querySelector(s), root=q('#homeView'), names=['vintage','Fotografo','Maquinista','Samurai','Colecionador'], art=i=>'assets/Godzuki-'+names[i]+'.png'
+const q=s=>document.querySelector(s), root=q('#homeView'), art=i=>GODZUKI_VARIANTS[i-1].image
 const el=document.createElement('section')
 el.id='edition'
 el.innerHTML=`<div><div class="ed-date"></div><h1></h1><div class="ed-flight"></div><div class="ed-clock"></div><button class="ed-open">Abrir roteiro <span>→</span></button></div><div class="ed-right"><div class="ed-stage"><button class="ed-print" aria-label="Abrir dia do roteiro"><img alt="Carimbo"></button><button class="ed-buddy" aria-label="Dica do Godzuki"><img alt="Godzuki"></button></div><div class="ed-controls"><button aria-label="Selo anterior">←</button><output></output><button aria-label="Próximo selo">→</button></div></div>`
@@ -9,7 +9,7 @@ const find=s=>el.querySelector(s),pad=n=>String(n).padStart(2,'0')
 function draw(){
  i=(i+count)%count
  find('.ed-print img').src='assets/day-stamps-approved/day-'+pad(i+1)+'.png'
- find('.ed-buddy img').src=art([2,1,0,4,3,0,1,2,3,1,0,4,2,3,1,0,4,2,1,3,2,0,1,4,2][i])
+ find('.ed-buddy img').src=art([5,2,9,11,3,1,7,10,4,8,6,5,12,2,9,7,1,6,3,4,13,14,7,11,15][i])
  find('output').textContent=pad(i+1)+' / '+count
 }
 find('.ed-controls button').onclick=()=>{i--;draw()}
@@ -58,7 +58,4 @@ function icon(b,i){b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" 
 document.querySelectorAll('.sidebar-nav:not(.sidebar-nav-secondary) .sidebar-nav-btn span').forEach((b,i)=>icon(b,i))
 document.querySelectorAll('.bottom-nav .nav-btn span').forEach((b,i)=>icon(b,[0,5,10,6,8][i]))
 clock();setInterval(clock,1000)
-for(const [s,n] of Object.entries({'.pretrip-hero img':0,'.vault-hero img':4,'.summary-mascot':1,'.summary-quote-card img':0,'.pretrip-godzuki-card img':2,'.godzuki-nudge img':0,'.context-godzuki img':4,'.collection-tip img':4,'.memory-compose img':1,'.expense-quick img':0})){
-document.querySelectorAll(s).forEach(im=>{im.src=art(n);im.alt='Godzuki'})
-}
 })()

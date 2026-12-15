@@ -1,9 +1,9 @@
-const CACHE='tripzilla-2.0.0-vintage-01';
-const APP_SHELL=['./css/editorial.css','./js/editorial.js','./assets/Godzuki-Colecionador.png','./assets/Godzuki-Fotografo.png','./assets/Godzuki-Maquinista.png','./assets/Godzuki-Samurai.png','./assets/Godzuki-vintage.png',
-  './','./index.html','./manifest.webmanifest','./css/styles.css?v=2.0.0-beta6','./css/mobile-fix.css?v=2.0.0-beta6','./js/app.js?v=2.0.0-beta6','./js/backend-beta.js?v=2.0.0-beta6','./data/default-data.js?v=2.0.0-beta6','./config.js?v=2.0.0-beta6',
-  './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png','./assets/icon-192.png','./assets/icon-512.png',
+const CACHE='tripzilla-2.0.0-vintage-02';
+const APP_SHELL=['./css/editorial.css','./js/editorial.js?v=gv2',
+  './','./index.html','./manifest.webmanifest?v=gv2','./css/styles.css?v=2.0.0-beta6','./css/mobile-fix.css?v=2.0.0-beta6','./js/app.js?v=gv2','./js/backend-beta.js?v=2.0.0-beta6','./data/default-data.js?v=2.0.0-beta6','./config.js?v=2.0.0-beta6',
+  './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png?v=gv2','./assets/icon-192.png?v=gv2','./assets/icon-512.png?v=gv2',
   ...Array.from({length:25},(_,i)=>`./assets/day-stamps-approved/day-${String(i+1).padStart(2,'0')}.png`),
-  ...Array.from({length:15},(_,i)=>`./assets/godzuki-carousel/${String(i+1).padStart(2,'0')}-${['explorador','guia-do-japao','ninja','samurai','maquinista-do-shinkansen','chef-de-ramen','fotografo','onsen','festival-matsuri','alpinista-do-monte-fuji','colecionador-de-selos','planejador','especialista-em-orcamento','mochila-cheia-de-souvenirs','viagem-concluida'][i]}.png`)
+  ...Array.from({length:15},(_,i)=>`./assets/godzuki-carousel/${String(i+1).padStart(2,'0')}-${['explorador','guia-do-japao','ninja','samurai','maquinista-do-shinkansen','chef-de-ramen','fotografo','onsen','festival-matsuri','alpinista-do-monte-fuji','colecionador-de-selos','planejador','especialista-em-orcamento','mochila-cheia-de-souvenirs','viagem-concluida'][i]}.png?v=gv2`)
 ];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.allSettled(APP_SHELL.map(url=>cache.add(url)))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
