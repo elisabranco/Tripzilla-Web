@@ -161,3 +161,37 @@ html.signed25 body #todayView .selected-card .selected-act{grid-template-rows:au
 html.signed25 body #todayView .selected-card .selected-act>*{grid-row:1!important}
 @media(max-width:759px){#edition .ed-date{font-size:11px!important}#edition .mix-clock .ed-flight{font-size:11px!important}}
 }
+@layer mix {
+html.signed25{--lime:#c6f562;--violet:#533096;--lilac:#c6acff;--mix-tangerine:#ff894b;--charcoal:#161615;--mr:var(--violet)}
+html.signed25[data-theme=dark]{--violet:#c6acff;--mr:var(--violet);--ma:var(--mix-tangerine)}
+html.signed25 body .view{--selection:var(--lime)}
+html.signed25 body :is(#collectionsView,#memoriesView,#summaryView){--selection:var(--lilac);--ma:var(--violet);--jrprint:var(--violet);--jrsignal:var(--violet)}
+html.signed25 body :is(#expensesView,#vaultView,#budgetPanel,#reservationsPanel){--selection:var(--mix-tangerine)}
+html.signed25 body .view .primary-btn,#edition .mix-info .ed-open,#passbook .mix-save,html.signed25 body #tripView .trip-tab.active,html.signed25 body #vaultView #vaultFilters .active,#passbook .bookmenu .chosen,html.signed25 body main #todayView .filter.active{
+ background:var(--selection,var(--lime))!important;color:var(--charcoal)!important;border-color:transparent!important;border-radius:8px!important;box-shadow:none!important
+}
+html.signed25 body #tripView .trip-tab.active:is([data-trip-panel=budget],[data-trip-panel=reservations]),html.signed25 body #companionFab{background:var(--mix-tangerine)!important;color:var(--charcoal)!important}
+html.signed25 body #tripView .trip-tab.active:is([data-trip-panel=editor],[data-trip-panel=backup]){background:var(--lilac)!important}
+html.signed25 body #edition .ed-open span{color:inherit!important}
+html.signed25 body #passbook .bookmenu button,html.signed25 body main #todayView .filter{padding:9px 10px!important}
+html.signed25 body #passbook .bookmenu,html.signed25 body main #todayView .filter-row{gap:4px!important;flex-wrap:wrap!important}
+html.signed25 body .view :is(.prep-progress i,.summary-progress-track i,.pretrip-readiness-card progress){background:var(--mg)!important}
+html.signed25 body #tripView .check-row input:checked{background:var(--mg)!important;border-color:var(--mg)!important}
+html.signed25 body #tripView .check-group h3 small,html.signed25 body #homeView .prep-percent{color:var(--mg)!important}
+html.signed25 body :is(.sidebar-nav-btn,.nav-btn).active[data-view=today]{color:var(--mg)!important}
+html.signed25 body :is(.sidebar-nav-btn,.nav-btn).active:is([data-view=collections],[data-view=memories],[data-view=summary]),#edition .mix-info .passportGo{color:var(--violet)!important}
+html.signed25 body #edition .mix-clock{display:block!important;container-type:inline-size;padding:14px 0 18px!important;border-block:1px solid var(--ml)!important}
+html.signed25 body #edition .mix-clock .ed-flight{max-width:none!important;font:700 13px/1.4 Consolas,monospace!important;letter-spacing:.09em!important;color:var(--mf)!important}
+html.signed25 body #edition .mix-clock .ed-flight:before{content:'✈';font:20px/1 Arial;color:var(--ma);margin-right:5px}
+html.signed25 body #edition .mix-clock .ed-clock:not(:empty){display:grid!important;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr)!important;gap:1cqw!important;align-items:center!important;width:100%!important;max-width:none!important;margin-top:12px!important;font-variant-numeric:tabular-nums}
+html.signed25 body #edition .mix-clock .ed-clock div{font:800 clamp(24px,9.5cqw,52px)/1 Arial,sans-serif!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.06em!important;text-align:center!important;color:var(--mf)!important;display:block!important;width:auto!important;min-width:0!important;height:auto!important}
+html.signed25 body #edition .mix-clock .ed-clock i{color:var(--ms)!important;font:700 6cqw/1 Arial!important;align-self:center;padding-bottom:16px!important}
+html.signed25 body #edition .mix-clock .ed-clock i:first-of-type{display:none!important}
+html.signed25 body #edition .mix-clock .ed-clock div:first-child{background:var(--lime)!important;color:var(--charcoal)!important;font-size:clamp(38px,14cqw,86px)!important;letter-spacing:-.07em!important;border-radius:9px!important;padding:10px 0 12px!important}
+html.signed25 body #edition .mix-clock .ed-clock div small{font:700 clamp(11px,3.4cqw,14px)/1 Consolas,monospace!important;letter-spacing:.08em!important;margin-top:6px!important;color:inherit!important}
+html.signed25 body #edition .mix-clock .ed-clock:empty{display:none!important}
+@media(max-width:759px){
+html.signed25 body #edition .mix-clock{padding:10px 0 14px!important}
+html.signed25 body #edition .mix-info h2{margin-top:18px!important}
+}
+}

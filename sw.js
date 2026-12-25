@@ -1,5 +1,5 @@
-const CACHE='tripzilla-m1';
-const APP_SHELL=['./css/mix.css?v=m1','./css/journal.css?v=m1','./css/fuji.svg','./js/art25.js?v=m1','./js/edition25.js?v=m1','./css/editorial.css?v=noite1','./js/editorial.js?v=m1',
+const CACHE='tripzilla-m2';
+const APP_SHELL=['./css/mix.css?v=m2','./css/journal.css?v=m1','./css/fuji.svg','./js/art25.js?v=m1','./js/edition25.js?v=m1','./css/editorial.css?v=noite1','./js/editorial.js?v=m1',
   './','./index.html','./manifest.webmanifest?v=m1','./css/styles.css?v=2.0.0-beta6','./css/mobile-fix.css?v=2.0.0-beta6','./js/app.js?v=m1','./js/backend-beta.js?v=m1','./data/default-data.js?v=2.0.0-beta6','./config.js?v=2.0.0-beta6',
   './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png?v=gv2','./assets/icon-192.png?v=gv2','./assets/icon-512.png?v=gv2',
   ...Array.from({length:15},(_,i)=>`./assets/godzuki-carousel/${String(i+1).padStart(2,'0')}-${['explorador','guia-do-japao','ninja','samurai','maquinista-do-shinkansen','chef-de-ramen','fotografo','onsen','festival-matsuri','alpinista-do-monte-fuji','colecionador-de-selos','planejador','especialista-em-orcamento','mochila-cheia-de-souvenirs','viagem-concluida'][i]}.png?v=gv2`)
