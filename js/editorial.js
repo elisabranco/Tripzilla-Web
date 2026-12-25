@@ -4,10 +4,12 @@ const el=document.createElement('section')
 el.id='edition'
 el.innerHTML=`<div><div class="ed-date"></div><h1></h1><div class="ed-flight"></div><div class="ed-clock"></div><button class="ed-open">Abrir roteiro <span>→</span></button></div><div class="ed-right"><div class="ed-stage"><button class="ed-print" aria-label="Abrir dia do roteiro"><img alt="Carimbo"></button><button class="ed-buddy" aria-label="Dica do Godzuki"><img alt="Godzuki"></button></div><div class="ed-controls"><button aria-label="Selo anterior">←</button><output></output><button aria-label="Próximo selo">→</button></div></div>`
 root.prepend(el)
-let i=14,last='',count=24
+let i=2,last='',count=24
 const find=s=>el.querySelector(s),pad=n=>String(n).padStart(2,'0')
 function draw(){
  i=(i+count)%count
+ const back=el.querySelector('.mix-back')
+ if(back){back.dataset.index=(i+1)%count+1;back.src=art25.image(Number(back.dataset.index))}
  find('.ed-print').dataset.no=i+1;find('.ed-print img').src=art25.image(i+1)
  find('.ed-buddy img').src=art([5,2,9,11,3,1,7,10,4,8,6,5,12,2,9,7,1,6,3,4,13,14,7,11,15][i])
  find('output').textContent=pad(i+1)+' / '+count;window.tripCover?.(i)
@@ -35,7 +37,7 @@ last=key;count=ready?Math.min(25,DAYS.length):24;el.classList.toggle("waiting",!
 find('.ed-open').innerHTML=ready?'Abrir roteiro <span>→</span>':'Entrar <span>→</span>'
 find('h1').textContent=m.title.replace(/\s+\d{4}$/,'')
 const date=v=>new Date(v+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'})
-find('.ed-date').textContent=ready?m.countryCode+'   /   '+date(m.startDate)+' — '+date(m.endDate):'TRIPZILLA'
+find('.ed-date').textContent=ready?(m.travelers||m.countryCode)+'   /   '+(m.startDate?.slice(0,7)===m.endDate?.slice(0,7)?m.startDate.slice(-2):date(m.startDate))+' — '+date(m.endDate):'TRIPZILLA'
 find('.ed-flight').textContent=ready?(time?'Até a partida · '+time:'Até a viagem'):''
 }
 const t=Math.ceil((Date.parse(m.startDate+'T'+(time||'00:00')+':00-03:00')-Date.now())/1000)
@@ -57,5 +59,5 @@ const icons=['M3 10L12 3L21 10V21H15V14H9V21H3Z','M4 6H20V21H4ZM4 10H20M8 3V8M16
 function icon(b,i){b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>'}
 document.querySelectorAll('.sidebar-nav:not(.sidebar-nav-secondary) .sidebar-nav-btn span').forEach((b,i)=>icon(b,i))
 document.querySelectorAll('.bottom-nav .nav-btn span').forEach((b,i)=>icon(b,[0,5,10,6,8][i]))
-clock();setInterval(clock,1000)
+window.mixClock=clock;window.mixDraw=draw;clock();setInterval(clock,1000)
 })()

@@ -11,7 +11,7 @@ window.art25=(()=>{
  }
  function update(n){
  const link=urls[n]
- document.querySelectorAll('[data-stamp-day="'+n+'"] img,[data-day="'+n+'"] .day-stamp-image,.ticket-art[data-no="'+n+'"] img,.ed-print[data-no="'+n+'"] img,#art-grid button:nth-child('+n+') img[data-index="'+n+'"],#art-grid img[data-index="'+n+'"]'+(n===25?',.summary-stamp':'')).forEach(img=>img.src=link)
+ document.querySelectorAll('.mix-ticket-art[data-index="'+n+'"],.mix-back[data-index="'+n+'"],.mix-mini[data-index="'+n+'"],[data-stamp-day="'+n+'"] img,[data-day="'+n+'"] .day-stamp-image,.ticket-art[data-no="'+n+'"] img,.ed-print[data-no="'+n+'"] img,#art-grid button:nth-child('+n+') img[data-index="'+n+'"],#art-grid img[data-index="'+n+'"]'+(n===25?',.summary-stamp':'')).forEach(img=>img.src=link)
  }
  async function load(client,trip){
  if(identity===trip)return
@@ -21,7 +21,7 @@ window.art25=(()=>{
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(data.artwork_key),c=>c.charCodeAt(0)),{name:'AES-GCM'},false,['decrypt'])
  if(run!==token)return
  identity=trip;stops=data.stops;captions=data.captions
- window.makeBook?.();window.tripCover?.(14);window.tripPreview?.updateStops()
+ window.makeBook?.();window.mixRefresh?.();window.tripPreview?.updateStops()
  const queue=[15,1,...Array.from({length:25},(_,i)=>i+1).filter(x=>x!==1&&x!==15)]
  async function work(){
  while(queue.length&&run===token){

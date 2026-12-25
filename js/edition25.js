@@ -67,7 +67,7 @@ el.querySelector('.ed-right').append(title)
 const more=document.createElement('button')
 more.className='passportGo';more.textContent='Meu passaporte ↗';more.onclick=()=>navigate('collections')
 el.querySelector('.ed-open').after(more)
-let current=14
+let current=2
 window.tripCover=i=>{
  current=i
  const d=DAYS[i];if(!d){title.replaceChildren();return}
@@ -75,31 +75,86 @@ window.tripCover=i=>{
  title.onclick=()=>select(i)
 }
 el.querySelector('.ed-open').onclick=()=>select(current)
-tripCover(14)
-window.makeBook=()=>{
- if(!book)return
- book.innerHTML='<div class="bookhead"><div><small>'+escapeHtml(tripData.meta.title)+'</small><h2>Meu passaporte<span>.</span></h2></div><img src="assets/godzuki-carousel/01-explorador.png" alt="Godzuki"></div><div class="bookmenu"><button class="chosen" data-from="0">Todos</button><button data-from="1">Tóquio</button><button data-from="2">Alpes</button><button data-from="3">Kansai</button></div><div id="art-grid"></div><button class="more27">Ver minhas coleções ↓</button>'
- book.querySelector('img').src='assets/godzuki-carousel/01-explorador.png'
- function fill(filter){
- const grid=book.querySelector('#art-grid')
- grid.replaceChildren()
- DAYS.forEach((d,i)=>{
- const n=i+1
- if(filter&&filter!==((n<7||n>=22)?1:n<13?2:3))return
- const b=document.createElement('button')
- b.innerHTML=stamp(n)+'<span class="legend"><b>'+pad(n)+'</b> '+escapeHtml(names[i]||d.title)+'</span>'
- b.onclick=()=>select(i)
- grid.append(b)
- })
- }
- book.querySelectorAll('[data-from]').forEach(x=>x.onclick=()=>{book.querySelector('.chosen').classList.remove('chosen');x.classList.add('chosen');fill(+x.dataset.from)})
- book.querySelector('.more27').onclick=()=>book.nextElementSibling.scrollIntoView({block:'start'})
- fill(0)
-}
-makeBook()
+tripCover(2)
 const rail=q('#todayView .screen-head h2')
 window.syncRail=()=>{if(currentDay())rail.textContent=currentDay().date+' · '+currentDay().wd}
 syncRail()
 const old=q('#journeyStampShowcaseGrid');if(old)old.parentElement.style.setProperty('display','none','important')
-const openPass=document.createElement('button');openPass.className='passportGo';openPass.textContent='Passaporte ↗';openPass.onclick=()=>navigate('collections');q('#todaySearchButton').before(openPass)
+const openPass=document.createElement('button');openPass.className='passportGo';openPass.textContent='Álbum ↗';openPass.onclick=()=>navigate('collections');q('#todaySearchButton').before(openPass)
+})()
+;(()=>{
+const q=s=>document.querySelector(s),make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e}
+const edition=q('#edition'),main=edition.querySelector('.ed-date').parentElement,side=q('.ed-right'),stage=q('.ed-stage'),open=q('.ed-open'),pass=edition.querySelector('.passportGo')
+const info=make('section','mix-info','<div class="mix-clock"></div><h2>Antes de partir</h2><button data-nav="trip" data-trip-target="checklist">Preparativos<small id="mixTasks"></small></button><button data-nav="vault">Reservas e documentos<small id="mixDocs"></small></button><button data-nav="trip" data-trip-target="budget">Orçamento<small id="mixMoney"></small></button>')
+stage.prepend(make('img','mix-back'))
+main.append(side)
+info.firstChild.append(q('.ed-flight'),q('.ed-clock'))
+info.append(open,pass)
+edition.append(info)
+pass.textContent='Meu álbum ↗'
+window.mixStats=()=>{
+ const counts=Object.entries(CHECKLIST).flatMap(([g,list])=>list.map((_,i)=>state.checklist[g+'-'+i]))
+ text('mixTasks',counts.filter(Boolean).length+' de '+counts.length+' tarefas')
+ text('mixDocs',travelVault.length+(travelVault.length===1?' registro':' registros'))
+ text('mixMoney',fmtYen(BUDGET.reduce((s,b)=>s+Number(b.yen||0),0))+' distribuídos')
+ info.querySelector('h2').textContent=tripData.meta.startDate>new Date().toLocaleDateString('sv-SE')?'Antes de partir':'Minha viagem'
+}
+const book=q('#passbook'),pad=n=>String(n).padStart(2,'0')
+let index=0,region=0
+window.makeBook=()=>{
+ const days=DAYS.filter(d=>!region||(d.id<7||d.id>=22?1:d.id<13?2:3)===region)
+ if(!days.length)return
+ index=Math.min(index,days.length-1)
+ const d=days[index],first=Math.floor(index/4)*4,saved=new Set(tripData.meta.albumDays||[])
+ book.innerHTML='<div class="mix-pages"><div class="bookhead"><div><h2>Meu álbum</h2><small></small></div><img src="assets/godzuki-carousel/11-colecionador-de-selos.png?v=gv2" alt="Godzuki"></div><div class="bookmenu"></div><div id="art-grid"></div></div><div class="mix-detail"><div class="folio"><button aria-label="Dia anterior">←</button><small></small><button aria-label="Dia seguinte">→</button></div><h3></h3><div class="mix-list"></div><button class="mix-save"></button><button class="mix-link">Abrir dia ↗</button><button class="more27">Ver minhas coleções ↓</button></div>'
+ book.querySelector('.bookhead small').textContent=saved.size+' / '+DAYS.length+' selos guardados'
+ ;['Todos','Tóquio','Alpes','Kansai'].forEach((x,i)=>{
+ const b=make('button',region===i?'chosen':'',x)
+ b.onclick=()=>{region=i;index=0;makeBook()};book.querySelector('.bookmenu').append(b)
+ })
+ days.slice(first,first+4).forEach((day,j)=>{
+ const n=day.id,b=make('button',(d===day?'chosen ':'')+(saved.has(n)?'kept':''),'<img class="seal27" alt=""><span class="legend"></span>')
+ b.firstChild.dataset.index=n;b.firstChild.src=art25.image(n)
+ b.lastChild.textContent=pad(n)+'  '+(art25.captions[n-1]||day.title)
+ b.onclick=()=>{index=first+j;makeBook()};q('#art-grid').append(b)
+ })
+ book.querySelectorAll('.folio button').forEach((b,i)=>b.onclick=()=>{index=(index+days.length+(i?1:-1))%days.length;makeBook()})
+ q('.folio small').textContent=d.wd+' · '+d.date
+ q('.mix-detail h3').textContent=cleanTitle(d.title)
+ d.acts.forEach((a,i)=>{
+ const b=make('button',state.completed[a.id]?'done':'','<span></span><time></time>')
+ b.firstChild.textContent=a.t;b.lastChild.textContent=timelineLabel(d,a,i)
+ b.onclick=()=>{state.completed[a.id]=!state.completed[a.id];save();renderHome();makeBook()}
+ q('.mix-list').append(b)
+ })
+ q('.mix-save').textContent=saved.has(d.id)?'Remover da coleção':'Guardar selo ＋'
+ q('.mix-save').onclick=()=>{saved.has(d.id)?saved.delete(d.id):saved.add(d.id);tripData.meta.albumDays=[...saved];persistTripData();makeBook()}
+ q('.mix-link').onclick=()=>{state.activeDay=d.id;save();navigate('today')}
+ q('.more27').onclick=()=>book.nextElementSibling?.scrollIntoView()
+}
+const nav=q('.bottom-nav')
+nav.innerHTML='<button class="nav-btn active" data-view="home">Início</button><button class="nav-btn" data-view="today">Roteiro</button><button class="nav-btn" data-view="collections">Álbum</button><button class="nav-btn" id="mixMore">Mais</button>'
+q('#mixMore').onclick=()=>setMobileMenu(true)
+window.mixNav=v=>{q('#mixMore').classList.toggle('active',!['home','today','collections'].includes(v))}
+const menus=q('.sidebar-nav')
+for(const [v,label] of [['memories','Diário'],['expenses','Gastos']]){
+ const b=make('button','sidebar-nav-btn','<span>↗</span>'+label);b.dataset.view=v;menus.append(b)
+}
+const install=make('button','sidebar-nav-btn','<span>↓</span> Instalar app')
+q('.sidebar-nav-secondary').prepend(install)
+const help=make('dialog','install-help','<form method="dialog"><button aria-label="Fechar">×</button></form><h2>Tripzilla no celular</h2><p><b>iPhone · Safari</b><br>Toque em Compartilhar → Adicionar à Tela de Início. Se aparecer “Abrir como App da Web”, ative e toque em Adicionar.</p><p><b>Android · Chrome</b><br>Abra o menu ⋮ → Adicionar à tela inicial → Instalar. Se aparecer “Instalar aplicativo”, toque nessa opção.</p><p>Abra o ícone e entre com sua conta. Use internet para sincronizar e carregar o mapa.</p>')
+document.body.append(help)
+install.onclick=()=>{setMobileMenu(false);if(deferredPrompt)q('#installBtn').click();else help.showModal()}
+install.classList.add('mix-install');const quick=make('button','mix-install','↓ Instalar app')
+quick.onclick=install.onclick;info.append(quick)
+const styleTheme=()=>{q('meta[name="theme-color"]').content=document.documentElement.dataset.theme==='dark'?'#161615':'#faf8f3'}
+new MutationObserver(styleTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});styleTheme()
+q('#addVaultItem').onclick=()=>{q('#vaultForm').scrollIntoView({block:'center'});q('#vaultForm input')?.focus({preventScroll:true})}
+const mini=make('img','mix-mini')
+q('.memory-compose').prepend(mini)
+function syncMini(){const n=Number(q('.memory-compose select')?.value)||currentDay()?.id||1;mini.src=art25.image(n);mini.dataset.index=n}
+q('.memory-compose').addEventListener('change',syncMini)
+window.mixRefresh=()=>{mixClock();mixDraw();mixStats();syncMini();makeBook();syncRail()}
+window.syncRail=()=>{if(currentDay())q('#todayView .screen-head h2').textContent=currentDay().date+' · '+currentDay().wd}
+window.addEventListener('pageshow',()=>{if(document.documentElement.classList.contains('signed25'))mixRefresh()})
 })()

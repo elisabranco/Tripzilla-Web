@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><link rel="manifest" href="manifest.webmanifest?v=gv2"><meta name="robots" content="noindex">
+<head><style>@layer mix,journal,noite;</style><link rel="manifest" href="manifest.webmanifest?v=m1"><meta name="robots" content="noindex">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
-<meta content="#f6f3ef" name="theme-color"/>
+<meta content="#faf8f3" name="theme-color"/>
 <meta content="Tripzilla — seu companheiro de viagem" name="description"/>
 
-<title>Tripzilla Companion — 2.0.0 Beta</title>
+<title>Tripzilla · Minha viagem</title>
 <link href="css/styles.css?v=2.0.0-beta6" rel="stylesheet"/><link href="css/mobile-fix.css?v=2.0.0-beta6" rel="stylesheet"/><meta content="2.0.0-beta6" name="tripzilla-version"/><link rel="apple-touch-icon" href="assets/icon-192.png?v=gv2"/><link rel="stylesheet" href="css/editorial.css?v=noite1"><style>
 #nearStop{padding:8px 0 14px;border-bottom:1px solid #95897955;margin-bottom:12px}
 #nearStop label{display:block;font:600 12px Arial;margin-bottom:7px}
@@ -172,7 +172,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 #pwDialog{width:min(90vw,370px);background:#fff8eb;color:#242421;border:0;border-radius:20px;padding:24px}
 #pwDialog::backdrop{background:#101010aa}
 
-</style></head>
+</style><link rel="stylesheet" href="css/journal.css?v=m1"><link rel="stylesheet" href="css/mix.css?v=m1"></head>
 <body>
 <div class="desktop-layout">
 <aside aria-label="Navegação lateral" class="desktop-sidebar" id="mobileNavigation">
@@ -424,7 +424,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 
 <section class="view" id="vaultView">
   <header class="v18-page-hero vault-hero">
-    <div><p class="eyebrow">ARQUIVO DE VIAGEM</p><h1>Reservas e documentos</h1><p>Códigos, datas, links, comprovantes e documentos privados sincronizados com sua conta.</p></div>
+    <div><p class="eyebrow">ARQUIVO DE VIAGEM</p><h1>Reservas</h1><p>Voos, hospedagens, ingressos e documentos.</p><button class="pill-btn" id="addVaultItem" type="button">＋ Adicionar reserva</button></div>
     <img src="assets/godzuki-carousel/02-guia-do-japao.png?v=gv2" alt="Godzuki guia do Japão" onerror="this.onerror=null;this.src='assets/godzuki.png?v=gv2'">
   </header>
   <section class="vault-metrics">
@@ -452,7 +452,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
     </article>
     <section class="vault-list-column">
       <div class="vault-toolbar card">
-        <div class="vault-filters" id="vaultFilters"><button class="active" data-vault-filter="all" type="button">Todos</button><button data-vault-filter="pending" type="button">Pendentes</button><button data-vault-filter="confirmed" type="button">Confirmados</button><button data-vault-filter="Documento" type="button">Documentos</button></div>
+        <div class="vault-filters" id="vaultFilters"><button class="active" data-vault-filter="all" type="button">Todos</button><button type="button" data-vault-filter="Voo">Voos</button><button type="button" data-vault-filter="Hotel">Hotéis</button><button type="button" data-vault-filter="Ingresso">Ingressos</button><button data-vault-filter="pending" type="button">Pendentes</button><button data-vault-filter="confirmed" type="button">Confirmados</button><button data-vault-filter="Documento" type="button">Documentos</button></div>
         <button class="pill-btn" id="vaultExport" type="button">Exportar central ↓</button>
       </div>
       <div id="vaultList" class="vault-list"></div>
@@ -462,7 +462,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 
 <section class="view" id="summaryView">
   <header class="summary-hero card">
-    <div class="summary-hero-copy"><p class="eyebrow">RESUMO FINAL</p><h1>Uma viagem para lembrar</h1><p id="summaryHeroText">Seu resumo cresce conforme atividades, memórias, coleções e gastos são registrados.</p><div class="summary-actions"><button class="primary-btn" id="summaryExport" type="button">Baixar resumo</button><button class="secondary-btn" id="summaryCopy" type="button">Copiar texto</button></div></div>
+    <div class="summary-hero-copy"><p class="eyebrow">RESUMO FINAL</p><h1>Minha viagem</h1><p id="summaryHeroText">Seu resumo cresce conforme atividades, memórias, coleções e gastos são registrados.</p><div class="summary-actions"><button class="primary-btn" id="summaryExport" type="button">Baixar resumo</button><button class="secondary-btn" id="summaryCopy" type="button">Copiar texto</button></div></div>
     <div class="summary-hero-art"><img class="summary-stamp" src="assets/godzuki-carousel/01-explorador.png?v=1.9.25" alt="Selo do retorno ao Brasil"><img class="summary-mascot" src="assets/godzuki-carousel/15-viagem-concluida.png?v=gv2" alt="Godzuki celebrando a viagem concluída" onerror="this.onerror=null;this.src='assets/godzuki.png?v=gv2'"></div>
   </header>
   <section class="summary-metric-grid">
@@ -559,7 +559,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 </section>
 
 <section class="view mobile-companion-view" id="memoriesView">
-  <header class="mobile-page-head"><div><small>DIÁRIO DE BORDO</small><h1>Memórias</h1><p>Fotos, notas e o sentimento de cada dia.</p></div><img src="assets/godzuki-carousel/07-fotografo.png?v=gv2" alt="Godzuki fotógrafo"/></header>
+  <header class="mobile-page-head"><div><small>DIÁRIO DE BORDO</small><h1>Diário</h1><p>Fotos, notas e o sentimento de cada dia.</p></div><img src="assets/godzuki-carousel/07-fotografo.png?v=gv2" alt="Godzuki fotógrafo"/></header>
   <article class="memory-compose card">
     <label for="memoryDay">Dia da viagem</label><select id="memoryDay"></select>
     <label for="memoryText">Como foi o dia?</label><textarea id="memoryText" rows="5" placeholder="Escreva uma lembrança, uma descoberta ou algo engraçado..."></textarea>
@@ -571,7 +571,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
   <section id="memoryFeed" class="memory-feed"></section>
 </section>
 <section class="view mobile-companion-view" id="expensesView">
-  <header class="mobile-page-head"><div><small>CONTROLE RÁPIDO</small><h1>Gastos</h1><p>Registre em poucos segundos, mesmo andando.</p></div><span class="expense-head-icon">¥</span></header>
+  <header class="mobile-page-head"><div><small>CONTROLE RÁPIDO</small><h1>Gastos</h1><p>Registre em poucos segundos, mesmo andando.</p></div><img src="assets/godzuki-carousel/13-especialista-em-orcamento.png?v=gv2" alt="Godzuki"></header>
   <article class="expense-quick card">
     <div class="expense-total"><small>GASTO REGISTRADO</small><strong id="companionExpenseTotal">¥0</strong><span id="companionExpenseBrl">R$ 0</span></div>
     <div class="expense-input-row"><label>Valor em ¥<input id="quickExpenseValue" type="number" inputmode="numeric" min="0" placeholder="980"/></label><label>Descrição<input id="quickExpenseLabel" type="text" placeholder="Ramen"/></label></div>
@@ -654,7 +654,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 </dl>
 </article>
 </section>
-<div class="section-head"><h2>Ingressos prioritários</h2></div>
+<div class="section-head"><h2>Pendências da viagem</h2></div>
 <div class="priority-list">
 
 
@@ -814,7 +814,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 <div id="mapStage"></div></section>
 </main>
 <nav aria-label="Navegação principal" class="bottom-nav">
-<button class="nav-btn active" data-view="home"><span>⌂</span>Hoje</button>
+<button class="nav-btn active" data-view="home"><span>⌂</span>Início</button>
 <button class="nav-btn" data-view="today"><span>▣</span>Roteiro</button>
 <button class="nav-btn" data-view="memories"><span>▧</span>Memórias</button>
 <button class="nav-btn" data-view="expenses"><span>¥</span>Gastos</button>
@@ -850,5 +850,5 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 
 <div class="connection-status hidden" id="connectionStatus" role="status">Você está offline. O roteiro salvo continua disponível.</div>
 <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true"><span class="app-toast-icon">✓</span><div><b id="appToastTitle">Tudo certo</b><small id="appToastText"></small></div></div>
-<script src="data/default-data.js?v=2.0.0-beta6"></script><script src="config.js?v=2.0.0-beta6"></script><script src="js/art25.js?v=atlas1"></script><script src="js/app.js?v=atlas1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/backend-beta.js?v=shared3"></script><script src="js/editorial.js?v=atlas1"></script><script src="js/edition25.js?v=atlas1"></script></body>
+<script src="data/default-data.js?v=2.0.0-beta6"></script><script src="config.js?v=2.0.0-beta6"></script><script src="js/art25.js?v=m1"></script><script src="js/app.js?v=m1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/backend-beta.js?v=m1"></script><script src="js/editorial.js?v=m1"></script><script src="js/edition25.js?v=m1"></script></body>
 </html>

@@ -1,0 +1,159 @@
+@layer journal {
+/* Tripzilla — caderno de viagem */
+html{--jrpaper:#faf8ef;--jrink:#191918;--jrprint:#c93c1e;--jrsignal:#bd4026;--jrwash:#edeae4;--jrrule:#19191832;--jrquiet:#516078;--jrticket:#191918;--inverseInk:#fffaf0;--jrmono:ui-monospace,Consolas,monospace}
+html[data-theme=dark]{--jrpaper:#161615;--jrink:#f7eedc;--jrprint:#ff7654;--jrsignal:#ff936b;--jrwash:#252523;--jrrule:#dbe4f933;--jrquiet:#b5b3ad;--jrticket:#faf8f3;--inverseInk:#fff6df}
+html.signed25 body,html.signed25 body :is(.app-shell,main,.desktop-sidebar,.desktop-topbar,.mobile-brandbar,.bottom-nav){background:var(--jrpaper)!important;color:var(--jrink)!important}
+html.signed25 body main .view{color:var(--jrink);min-width:0;max-width:100%;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+html.signed25 body main .view :is(h1,h2,h3,h4,p,button,article,section,div,label,select,input,textarea,dl,dd){min-width:0;overflow-wrap:break-word}
+html.signed25 body main .view :is(h2,h3,h4){text-wrap:balance;line-height:1.13}
+html.signed25 body main .view :is(.eyebrow,.rail-title,.trip-tab,.flight-card dt,.budget-top-grid small){font:700 12px/1.4 var(--jrmono)!important;letter-spacing:.045em!important}
+html.signed25 body main .view .eyebrow{color:var(--jrsignal)!important}
+html.signed25 body main .view :is(.card,.check-group,.planning-card,.editor-section,.budget-item,.auto-backup-card,.backup-grid>*,.collection-card,.vault-item,.planning-hero,.editor-header,.flight-card dl>div,.info-box,.memory-card){border:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important}
+html.signed25 body main .view :is(.card,.planning-card,.editor-section,.check-group,.backup-grid>*,.collection-card){padding:20px 0!important;border-top:1px solid var(--jrrule)!important}
+html.signed25 body main .view :is(.primary-btn,.secondary-btn,.pill-btn,.filter,.trip-tab,.vault-filters button){min-height:40px;border-radius:5px!important;box-shadow:none!important}
+html.signed25 body main .view .primary-btn{color:var(--jrpaper)!important;background:var(--jrink)!important}
+html.signed25 body main .view :is(.pill-btn,.text-btn){color:var(--jrprint)!important;border:0!important;background:transparent!important}
+html.signed25 body main .view :is(input:not([type=checkbox],[type=radio],[type=color],[type=file],[type=range]),select,textarea){max-width:100%;min-height:44px;border-radius:5px!important;border:1px solid var(--jrrule)!important;background:color-mix(in srgb,var(--jrpaper),var(--jrwash) 52%)!important;color:var(--jrink)!important;font-size:16px!important}
+html.signed25 body main .view :is(button,input,textarea,select):focus-visible{outline:3px solid var(--jrprint)!important;outline-offset:2px}
+html.signed25 body main .view :is(.home-primary-grid,.planning-grid,.summary-main-grid,.summary-bottom-grid,.pretrip-main-grid,.pretrip-bottom-grid,.vault-layout,.reservations-grid,.checklist-groups,.backup-grid){gap:clamp(18px,3vw,42px)!important;align-items:start}
+html.signed25 body main .view :is(.title-icon,.round-icon,.planning-icon,.expense-head-icon){display:none!important}
+html.signed25 body main .view :is(.screen-head,.mobile-page-head,.v18-page-hero){padding-block:22px!important;margin:0!important;border:0!important}
+html.signed25 body #tripView .screen-head{position:relative;min-height:132px;padding-right:145px!important;display:flex!important;justify-content:flex-start;gap:15px;align-items:center}
+#tripView{--guide:url('../assets/godzuki-carousel/12-planejador.png')}
+#tripView:has(#reservationsPanel.active){--guide:url('../assets/godzuki-carousel/05-maquinista-do-shinkansen.png')}
+#tripView:has(#budgetPanel.active){--guide:url('../assets/godzuki-carousel/13-especialista-em-orcamento.png')}
+#tripView:has(#checklistPanel.active){--guide:url('../assets/godzuki-carousel/14-mochila-cheia-de-souvenirs.png')}
+#tripView:has(#backupPanel.active){--guide:url('../assets/godzuki-carousel/03-ninja.png')}
+#tripView:has(#editorPanel.active){--guide:url('../assets/godzuki-carousel/02-guia-do-japao.png')}
+html.signed25 body #tripView .screen-head:after{content:"";position:absolute;right:0;top:0;width:136px;height:100%;background:var(--guide) no-repeat right center/contain}
+html.signed25 body #tripView .trip-summary{padding:0 0 12px!important;background:none!important;border:0!important;margin:0!important}
+html.signed25 body #tripView #tripSummaryDates{font:600 14px/1.6 var(--jrmono)!important}
+html.signed25 body #tripView #tripSummaryRoute{color:var(--jrquiet)!important;font-size:13px!important}
+html.signed25 body #tripView .trip-progress{height:3px!important;background:var(--jrrule)!important;margin-top:10px}
+html.signed25 body #tripView .trip-tabs{display:flex!important;gap:6px!important;flex-wrap:wrap!important;padding:0!important;border:0!important;border-bottom:1px solid var(--jrrule)!important;background:none!important;border-radius:0!important;margin-bottom:24px!important}
+html.signed25 body #tripView .trip-tab{background:none!important;flex:1 1 auto!important;color:var(--jrquiet)!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;padding:9px 4px!important;letter-spacing:0!important;font-size:14px!important}
+html.signed25 body #tripView .trip-tab.active{color:var(--jrprint)!important;border-color:var(--jrprint)!important}
+html.signed25 body #tripView .planning-hero{padding:0 0 18px!important}
+html.signed25 body #tripView .planning-hero p{display:none}
+html.signed25 body #tripView .planning-hero h3{font-size:clamp(24px,3vw,40px)!important}
+html.signed25 body #tripView .route-timeline{display:grid!important;grid-template-columns:1fr!important;gap:0!important;overflow:visible!important;padding:0 0 0 6px!important}
+html.signed25 body #tripView .route-timeline:before{display:none!important}
+html.signed25 body #tripView .route-stop{display:flex!important;align-items:center!important;flex-direction:row!important;gap:16px!important;width:auto!important;padding:0!important;min-height:45px;text-align:left!important}
+html.signed25 body #tripView .route-stop>div{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+html.signed25 body #tripView .route-stop>span{background:var(--jrpaper)!important;border:3px solid var(--jrprint);border-radius:50%!important;color:transparent!important;width:14px!important;height:14px!important;margin:0!important;position:relative}
+html.signed25 body #tripView .route-stop:not(:last-child)>span:after{content:"";position:absolute;top:11px;left:3px;height:31px;border-left:2px solid var(--jrprint)}
+html.signed25 body #tripView .route-stop:last-child>span{border-color:var(--jrsignal)}
+html.signed25 body main .view :is(.planning-metrics,.budget-top-grid,.summary-metric-grid,.vault-metrics){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;border-block:1px solid var(--jrrule);padding:10px 0;background:none!important}
+html.signed25 body main .view :is(.planning-metrics,.budget-top-grid,.summary-metric-grid,.vault-metrics)>*{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:12px!important;min-width:0;border-left:2px solid var(--jrprint)!important}
+html.signed25 body main .view :is(.planning-metrics,.budget-top-grid,.summary-metric-grid,.vault-metrics) :is(strong,b){font-size:clamp(18px,1.65vw,28px)!important;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+html.signed25 body #tripView .checklist-groups{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr))!important;counter-reset:group}
+html.signed25 body #tripView .check-group{counter-increment:group;border-top:2px solid var(--jrink)!important}
+html.signed25 body #tripView .check-group h3{display:flex;align-items:center;gap:12px;font-size:22px!important;padding-bottom:12px}
+html.signed25 body #tripView .check-group h3:before{content:counter(group,decimal-leading-zero);font:italic 30px Georgia;color:var(--jrsignal)}
+html.signed25 body #tripView .check-group h3 small{margin-left:auto;white-space:nowrap;font:600 13px var(--jrmono);color:var(--jrprint)}
+html.signed25 body #tripView .check-row{display:flex!important;gap:12px;align-items:center;min-height:48px;cursor:pointer;border-color:var(--jrrule)!important}
+html.signed25 body #tripView .check-row input{width:20px;height:20px;flex:none;accent-color:var(--jrprint);margin:0}
+html.signed25 body #tripView .check-row:has(:checked) span{text-decoration:line-through;color:var(--jrquiet)!important}
+html.signed25 body #tripView .flight-card{background:var(--jrwash)!important;color:var(--jrink)!important;border:0!important;border-radius:10px!important;box-shadow:none!important;overflow:hidden;padding:0!important}
+html.signed25 body #tripView .flight-card header{background:var(--jrticket)!important;color:var(--inverseInk)!important;padding:12px 20px!important;font:700 13px var(--jrmono);letter-spacing:.05em}
+html.signed25 body #tripView .flight-card header span{color:inherit!important}
+html.signed25 body #tripView .flight-card h3{margin:20px 20px 4px!important;font-size:17px!important}
+html.signed25 body #tripView .flight-route{margin:0!important;padding:10px 20px 20px!important;border-bottom:2px dashed var(--jrrule);display:flex;align-items:center;justify-content:space-between}
+html.signed25 body #tripView .flight-route b{font:800 clamp(22px,2.4vw,35px) var(--jrmono)!important;color:var(--jrprint)!important}
+html.signed25 body #tripView .flight-card dl{padding:18px!important;gap:18px!important;margin:0!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html.signed25 body #tripView .flight-card dl>div{padding:0!important}
+html.signed25 body #tripView .flight-card dd{margin:4px 0 0;overflow-wrap:anywhere;font-size:14px!important}
+html.signed25 body #tripView .budget-item{border-bottom:1px solid var(--jrrule)!important;padding:16px 0!important}
+html.signed25 body #tripView .budget-item-head>div:last-child{font-variant-numeric:tabular-nums;flex-shrink:0}
+html.signed25 body #tripView .budget-item .bar{height:4px!important;background:var(--jrrule)!important}
+html.signed25 body #tripView .allocation-status{background:var(--jrwash)!important;color:var(--jrink)!important;border:0!important;border-radius:4px!important;padding:16px!important}
+html.signed25 body #tripView .editor-section summary{font-size:20px!important;color:var(--jrprint)!important;padding:0 0 12px!important}
+html.signed25 body #tripView :is(.editor-toolbar,.planning-actions){display:flex!important;flex-wrap:wrap;gap:10px!important;background:var(--jrpaper)!important;padding:12px 0!important;border:0!important}
+html.signed25 body #todayView #daysList .visual-day-card{display:grid!important;grid-template-columns:clamp(120px,17%,194px) minmax(0,1fr)!important;gap:16px 24px!important;padding:18px 0!important;align-items:center;border:0!important;border-top:1px solid var(--jrrule)!important;border-radius:0!important;box-shadow:none!important;background:none!important}
+html.signed25 body #todayView #daysList .visual-day-card .day-header{display:grid!important;grid-template-columns:minmax(0,1fr) 22px!important;grid-column:2!important;gap:8px!important;width:100%!important;padding:0!important}
+html.signed25 body #todayView #daysList .day-title{grid-column:1!important;width:100%!important;max-width:none!important}
+html.signed25 body #todayView #daysList .day-title h3{font-size:clamp(18px,2vw,26px)!important;line-height:1.16!important}
+html.signed25 body #todayView #daysList .day-title p{display:block!important;font-size:14px!important;line-height:1.4!important;color:var(--jrquiet)!important}
+html.signed25 body #todayView #daysList .day-meta{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+html.signed25 body #todayView #daysList .day-meta .pill{font:12px var(--jrmono)!important;color:var(--jrprint)!important}
+html.signed25 body #todayView #daysList .day-title:before{font:700 13px var(--jrmono)!important;color:var(--jrsignal)!important}
+html.signed25 body #todayView #daysList .day-num{display:none!important}
+html.signed25 body #todayView #daysList .day-stamp-image{width:100%!important;object-fit:contain!important;height:auto!important}
+html.signed25 body #todayView #daysList .chevron{grid-column:2!important;color:var(--jrprint)!important}
+html.signed25 body #todayView :is(.filter-row,.day-picker){scrollbar-width:none}
+html.signed25 body #todayView .filter-row{display:flex!important;gap:16px!important;flex-wrap:wrap}
+html.signed25 body #todayView .filter{padding:6px 0!important;background:transparent!important;color:var(--jrquiet)!important;border:0!important;border-radius:0!important}
+html.signed25 body #todayView .filter.active{box-shadow:inset 0 -3px var(--jrprint)!important;color:var(--jrprint)!important}
+html.signed25 body #homeView .fuji-card{background:var(--jrwash) url('fuji.svg') right bottom/auto 100% no-repeat!important;padding:24px 30% 24px 24px!important;border:0!important;border-radius:8px!important;position:relative}
+html.signed25 body #homeView .fuji-refresh{position:absolute;right:12px;top:12px}
+html.signed25 body #homeView .fuji-context-note{display:none!important}
+html.signed25 body #homeView :is(.fuji-status,.fuji-score){border:none!important;background:none!important;padding:0!important}
+html.signed25 body #homeView .fuji-score{font-size:38px!important;color:var(--jrprint)!important}
+html.signed25 body #homeView .next-action{display:flex!important;gap:14px;flex-wrap:wrap;margin-top:22px}
+html.signed25 body #homeView .flight-detail-row{border-top:1px dashed var(--jrrule)!important}
+html.signed25 body main .view :is(.pretrip-countdown-card,.expense-total,.summary-quote-card){background:var(--jrwash)!important;padding:22px!important;border:none!important;border-radius:6px!important}
+html.signed25 body main .view .pretrip-countdown-units>*{background:transparent!important;border:0!important}
+html.signed25 body main .view .pretrip-countdown-units :is(strong,b){color:var(--jrprint)!important;font-size:clamp(24px,3vw,44px)!important}
+html.signed25 body main .view :is(.vault-form,.editor-grid,.expense-input-row){gap:16px!important}
+html.signed25 body main .view .vault-toolbar{flex-wrap:wrap}
+html.signed25 body main .view .vault-filters{display:flex;flex-wrap:wrap}
+html.signed25 body main .view .memory-compose textarea{background:repeating-linear-gradient(transparent 0 30px,var(--jrrule) 30px 31px)!important;line-height:31px!important;padding:0 8px!important;min-height:156px;border:0!important}
+html.signed25 body main .view .expense-total strong{font-size:42px!important;color:var(--jrprint)!important}
+html.signed25 body main .view :is(.memory-compose,.expense-quick){width:100%!important;max-width:none!important}
+@media(min-width:1000px){
+html.signed25 body main :is(#memoriesView,#expensesView).active{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start}
+html.signed25 body main :is(#memoriesView,#expensesView) .mobile-page-head{grid-column:1/-1}
+}
+@media(max-width:960px){
+html.signed25 body main .view :is(.planning-metrics,.budget-top-grid,.summary-metric-grid,.vault-metrics){grid-template-columns:repeat(2,minmax(0,1fr))!important;row-gap:12px!important}
+html.signed25 body #tripView .trip-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html.signed25 body #tripView .trip-tab{font-size:clamp(11px,3.2vw,14px)!important;padding:8px 0!important}
+}
+@media(max-width:640px){
+html.signed25 body #todayView #daysList .visual-day-card{grid-template-columns:29% minmax(0,1fr)!important;gap:12px!important}
+html.signed25 body #todayView #daysList .visual-day-card .day-header{grid-template-columns:minmax(0,1fr) 14px!important;gap:2px!important}
+html.signed25 body #todayView #daysList .day-title p{font-size:13px!important}
+html.signed25 body #todayView #daysList .day-meta .pill{font-size:11px!important;padding-right:0!important}
+html.signed25 body #tripView .screen-head{min-height:96px;padding-right:84px!important;gap:5px;flex-wrap:wrap}
+html.signed25 body #tripView .screen-head:after{width:82px}
+html.signed25 body #tripView .screen-head h2{font-size:clamp(22px,6.6vw,34px)!important}
+html.signed25 body #tripView .budget-item-head{flex-wrap:wrap;gap:8px}
+html.signed25 body #homeView .fuji-card{padding:16px!important;background-size:34% auto!important;background-position:right top!important}
+html.signed25 body #homeView .fuji-refresh{top:auto;bottom:8px;right:8px}
+html.signed25 body #homeView .fuji-status{padding-right:40px!important}
+html.signed25 body main .view .editor-toolbar>*{flex:1 1 44%;font-size:14px!important}
+html.signed25 body main .view :is(.vault-form,.editor-grid){grid-template-columns:minmax(0,1fr)!important}
+html.signed25 body main .view :is(.vault-form,.editor-grid)>*{grid-column:1!important}
+}
+html.signed25 body main .view :is(.planning-metrics,.vault-metrics)>article{display:block!important}
+html.signed25 body main .view .planning-metrics>article>div{display:grid!important;grid-template-columns:1fr!important;gap:3px}
+html.signed25 body main .view .planning-metrics>article>div>*{width:auto!important}
+html.signed25 body main .view .planning-metrics>article small{font-size:13px!important}
+html.signed25 body main .view .planning-metrics>article em{font-size:12px!important}
+html.signed25 body #tripView .screen-head .progress-pill{display:none!important}
+html.signed25 body #tripView .trip-progress{display:none!important}
+html.signed25 body #tripView .check-group h3 small{overflow-wrap:normal}
+
+html.signed25 body main .view :is(.flight-card,.planning-hero,.check-group,.day-title,.planning-metrics article,.budget-item) :is(h3,b,strong,p,dd){color:var(--jrink)!important}
+html.signed25 body main .view :is(.flight-card,.planning-hero,.check-group,.day-title,.planning-metrics article,.budget-item) :is(small,dt){color:var(--jrquiet)!important}
+html.signed25 body #tripView .flight-card header em{background:#c5ead2!important;color:#183c2a!important}
+html.signed25 body main .view .readiness-score{flex-shrink:0}
+html.signed25 body #tripView .planning-hero{border:none!important}
+html.signed25 body main #tripView .budget-item-head{align-items:flex-start}
+html.signed25 body main #tripView .budget-item-head>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+html.signed25 body main #tripView .budget-item-head>div:first-child br{display:none}
+html.signed25 body main #tripView .budget-item-head>div:first-child small:empty{display:none}
+html.signed25 body main #tripView .budget-item-head>div:first-child small{flex-basis:100%}
+.splitbar{height:20px;display:flex;gap:3px;margin:18px 0 24px}
+.splitbar i{background:var(--cat)}
+.budget-item-head>div:first-child:before{content:'';width:12px;height:12px;background:var(--cat);border-radius:50%;flex:none}
+html.signed25 body #tripView .budget-item .bar{margin-top:12px}
+html.signed25 body #tripView .budget-item-head>div:last-child strong{font:600 15px var(--jrmono)!important}
+html.signed25 body #tripView .budget-item-head>div:last-child small{font-size:12px!important}
+html.signed25 body #tripView .trip-tab.active{background:transparent!important}
+html.signed25 body #tripView .trip-tabs{margin-bottom:16px!important}
+html.signed25 body main .view .planning-metrics>article{display:block!important}
+html.signed25 body #todayView #daysList .visual-day-card .day-title h3{text-wrap:pretty}
+html.signed25 body main .view :is(.filter,.trip-tab){box-shadow:none!important}
+html.signed25 body main #todayView .filter.active{border-bottom:2px solid var(--jrprint)!important}
+}
