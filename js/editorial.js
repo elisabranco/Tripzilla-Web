@@ -4,13 +4,13 @@ const el=document.createElement('section')
 el.id='edition'
 el.innerHTML=`<div><div class="ed-date"></div><h1></h1><div class="ed-flight"></div><div class="ed-clock"></div><button class="ed-open">Abrir roteiro <span>→</span></button></div><div class="ed-right"><div class="ed-stage"><button class="ed-print" aria-label="Abrir dia do roteiro"><img alt="Carimbo"></button><button class="ed-buddy" aria-label="Dica do Godzuki"><img alt="Godzuki"></button></div><div class="ed-controls"><button aria-label="Selo anterior">←</button><output></output><button aria-label="Próximo selo">→</button></div></div>`
 root.prepend(el)
-let i=5,last='',count=24
+let i=14,last='',count=24
 const find=s=>el.querySelector(s),pad=n=>String(n).padStart(2,'0')
 function draw(){
  i=(i+count)%count
- find('.ed-print img').src='assets/day-stamps-approved/day-'+pad(i+1)+'.png'
+ find('.ed-print').dataset.no=i+1;find('.ed-print img').src=art25.image(i+1)
  find('.ed-buddy img').src=art([5,2,9,11,3,1,7,10,4,8,6,5,12,2,9,7,1,6,3,4,13,14,7,11,15][i])
- find('output').textContent=pad(i+1)+' / '+count
+ find('output').textContent=pad(i+1)+' / '+count;window.tripCover?.(i)
 }
 find('.ed-controls button').onclick=()=>{i--;draw()}
 find('.ed-controls button:last-child').onclick=()=>{i++;draw()}
@@ -30,7 +30,7 @@ function clock(){
 const m=tripData.meta, f=tripData.flights?.outbound, time=f?.times?.[0]?.match?.(/\d\d:\d\d/)?.[0]||f?.departure?.match?.(/\d\d:\d\d/)?.[0]
 const ready=DAYS.length && !(PUBLIC_AUTH_MODE && m.countryCode==="—");const key=JSON.stringify([m.title,m.startDate,m.endDate,time,DAYS.length,m.countryCode])
 if(last!==key){
-q('#todayView .screen-head h2').textContent=ready?DAYS.length+' dias de roteiro':'Roteiro'
+q('#todayView .screen-head h2').textContent=currentDay()?.date||'Roteiro'
 last=key;count=ready?Math.min(25,DAYS.length):24;el.classList.toggle("waiting",!ready);draw()
 find('.ed-open').innerHTML=ready?'Abrir roteiro <span>→</span>':'Entrar <span>→</span>'
 find('h1').textContent=m.title.replace(/\s+\d{4}$/,'')
