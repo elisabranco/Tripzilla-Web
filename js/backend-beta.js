@@ -2,8 +2,10 @@
   'use strict';
 
   const cfg = window.TRIPZILLA_RUNTIME_CONFIG || {};
-  if (!cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase?.createClient) return;
-
+  const el=id=>document.getElementById(id), msg=t=>el('loginMsg').textContent=t;
+  if(!el('loginForm'))return location.reload();
+  el('loginForm').onsubmit=e=>e.preventDefault();
+  if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient)return msg('Sem conexão com o login. Recarregue a página.');
   const cloud = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
@@ -105,25 +107,63 @@
   function renderPanel(box){
     if(session?.user){
       const cloudState=document.getElementById('tripzillaCloudBtn')?.textContent||'☁ Nuvem';
-      box.innerHTML=`<button class="tripzilla-cloud-close" type="button">×</button><h2>☁ Tripzilla na nuvem</h2><p>Conectado como <b>${esc(session.user.email)}</b>.</p><p>Sincronização bidirecional ativa. Alterações locais são enviadas ao Supabase automaticamente.</p><p class="tripzilla-cloud-meta">Estado atual: <b>${esc(cloudState)}</b></p><div class="tripzilla-cloud-actions"><button class="tripzilla-cloud-primary" id="cloudReload">Recarregar da nuvem</button><button class="tripzilla-cloud-secondary" id="cloudSaveNow">Salvar agora</button><button class="tripzilla-cloud-danger" id="cloudSignOut">Sair da conta</button></div><p id="cloudStatus" class="tripzilla-cloud-status"></p>`;
+      box.innerHTML=`<button class="tripzilla-cloud-close" type="button">×</button><h2>☁ Tripzilla na nuvem</h2><p>Conectado como <b>${esc(session.user.email)}</b>.</p><p>Sincronização bidirecional ativa. Alterações locais são enviadas ao Supabase automaticamente.</p><p class="tripzilla-cloud-meta">Estado atual: <b>${esc(cloudState)}</b></p><div class="tripzilla-cloud-actions"><button class="tripzilla-cloud-primary" id="cloudReload">Recarregar da nuvem</button><button class="tripzilla-cloud-secondary" id="cloudSaveNow">Salvar agora</button><button class="tripzilla-cloud-danger" id="setPassword">Definir senha</button><button class="tripzilla-cloud-danger" id="cloudSignOut">Sair da conta</button></div><p id="cloudStatus" class="tripzilla-cloud-status"></p>`;
       statusEl=box.querySelector('#cloudStatus'); box.querySelector('.tripzilla-cloud-close').onclick=close;
       box.querySelector('#cloudReload').onclick=()=>loadCloudTrip(true);
       box.querySelector('#cloudSaveNow').onclick=()=>queueCloudSave(true);
-      box.querySelector('#cloudSignOut').onclick=()=>cloud.auth.signOut();
+      box.querySelector('#setPassword').onclick=()=>{close();passwordDialog()};box.querySelector('#cloudSignOut').onclick=()=>cloud.auth.signOut();
     }else{
-      box.innerHTML=`<button class="tripzilla-cloud-close" type="button">×</button><h2>☁ Entrar no Tripzilla</h2><p>Digite seu e-mail para receber um Magic Link seguro.</p><label for="cloudEmail">E-mail</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="voce@exemplo.com"><div class="tripzilla-cloud-actions"><button class="tripzilla-cloud-primary" id="cloudSend">Enviar link de acesso</button><button class="tripzilla-cloud-secondary" id="cloudCancel">Agora não</button></div><p id="cloudStatus" class="tripzilla-cloud-status"></p>`;
-      statusEl=box.querySelector('#cloudStatus'); box.querySelector('.tripzilla-cloud-close').onclick=close; box.querySelector('#cloudCancel').onclick=close; box.querySelector('#cloudSend').onclick=sendLink;
+      close();el('loginEmail').focus()
     }
   }
-
-  async function sendLink(){
-    const email=document.getElementById('cloudEmail')?.value.trim(); if(!email)return setStatus('Digite seu e-mail.','error');
-    setStatus('Enviando link…'); const redirectTo=location.origin+location.pathname;
-    const {error}=await cloud.auth.signInWithOtp({email,options:{emailRedirectTo:redirectTo,shouldCreateUser:false}});
-    if(error){const msg=String(error.message||'');return setStatus(/signups|user not found|not found/i.test(msg)?'Este e-mail não está autorizado no Tripzilla.':(msg||'Não foi possível enviar o link.'),'error');}
-    setStatus('Link enviado. Abra seu e-mail para entrar.','ok');
+  const redirectTo=location.origin+location.pathname, pw=el('loginPassword'), form=el('loginForm')
+  let mode='login'
+  function change(m){
+    mode=m;pw.value='';pw.disabled=m==='reset';el('pwLabel').hidden=pw.disabled
+    pw.autocomplete=m==='signup'?'new-password':'current-password'
+    pw.minLength=m==='signup'?10:1
+    el('loginGo').textContent={login:'Entrar →',signup:'Criar conta →',reset:'Enviar recuperação'}[m]
+    el('signupMode').textContent=m==='login'?'Criar conta':'Voltar para entrar'
+    el('forgotMode').hidden=m!=='login'
+    msg({login:'A sessão fica ativa neste dispositivo até você sair.',signup:'Use o e-mail autorizado e uma senha de pelo menos 10 caracteres. Confirme seu e-mail uma vez.',reset:'Você receberá um e-mail para definir outra senha.'}[m])
   }
-
+  change(mode)
+  el('signupMode').onclick=()=>change(mode==='login'?'signup':'login')
+  el('forgotMode').onclick=()=>change('reset')
+  fetch(cfg.supabaseUrl+'/auth/v1/settings',{headers:{apikey:cfg.supabasePublishableKey}})
+    .then(r=>r.json()).then(v=>el('googleLogin').hidden=!v.external?.google).catch(()=>{})
+  el('googleLogin').onclick=async()=>{
+    try{const {error}=await cloud.auth.signInWithOAuth({provider:'google',options:{redirectTo,queryParams:{prompt:'select_account'}}});if(error)throw error}
+    catch{msg('Não foi possível abrir o Google. Tente entrar com senha.')}
+  }
+  if(/error=/.test(location.hash+location.search))msg('A entrada não foi concluída. Confira a conta ou solicite outra recuperação.')
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    const email=el('loginEmail').value.trim(),password=pw.value, m=mode
+    const buttons=document.querySelectorAll('#privateEntry button')
+    buttons.forEach(b=>b.disabled=true);msg('Aguarde…')
+    try{
+      const {error,data}=await (m==='login'?cloud.auth.signInWithPassword({email,password}):m==='signup'?cloud.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}}):cloud.auth.resetPasswordForEmail(email,{redirectTo}))
+      if(error)throw error
+      change('login')
+      if(!data?.session)msg(m==='signup'?'Se o cadastro estiver disponível, confira o e-mail para confirmar a conta.':'Se a conta existir, confira seu e-mail.')
+    }catch(err){msg(err.status===429?'Muitas tentativas. Aguarde alguns minutos.':m==='login'?'Confira o e-mail e a senha ou use a recuperação.':'Não foi possível concluir. Verifique o endereço autorizado e tente novamente.')}
+    finally{buttons.forEach(b=>b.disabled=false)}
+  }
+  function passwordDialog(){
+    el('changePassword').reset();el('changePassword').querySelector('p').textContent='Use pelo menos 10 caracteres.'
+    el('pwDialog').showModal()
+  }
+  el('cancelPassword').onclick=()=>el('pwDialog').close()
+  el('changePassword').onsubmit=async e=>{
+    e.preventDefault()
+    const label=e.target.querySelector('p')
+    try{
+      const {error}=await cloud.auth.updateUser({password:el('nextPassword').value})
+      if(error)throw error
+      e.target.reset();label.textContent='Senha salva. Já pode fechar.'
+    }catch{label.textContent='Não foi possível salvar. Entre novamente ou solicite outra recuperação.'}
+  }
   function weekday(iso){if(!iso)return'';return new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}
   function shortDate(iso){if(!iso)return'';const [y,m,d]=iso.split('-');return `${d}/${m}`}
   function normalizeDate(value,year){
@@ -416,6 +456,12 @@
     if(await authorizeSession(data.session)) loadCloudTrip(false);
   });
   cloud.auth.onAuthStateChange((_event,next)=>{
-    setTimeout(async()=>{if(await authorizeSession(next))loadCloudTrip(false)},0);
+    setTimeout(async()=>{
+      if(await authorizeSession(next)){
+        pw.value=''
+        if(_event==='PASSWORD_RECOVERY')passwordDialog()
+        loadCloudTrip(false)
+      }else if(next)msg('Esta conta não tem acesso à viagem.')
+    },0);
   });
 })();
