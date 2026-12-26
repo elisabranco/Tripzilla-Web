@@ -43,6 +43,329 @@
   const isoNow = () => new Date().toISOString();
   const finite = (v, fallback = 0) => Number.isFinite(Number(v)) ? Number(v) : fallback;
 
+  const pack=window.TripPack, PACK_ID='tripzilla_pack_user'
+  let syncingModel=false
+  let vault=null,baseModel=null,hydrating=false,offlineMode=false,busyPack=false,rejoining=false,writing=Promise.resolve(),revision=0
+  let localURLs=new Map(),fileQueue=[],removed=[],fileSync=false
+  const plain=v=>JSON.parse(JSON.stringify(v))
+  function model(){
+    const trip=plain(tripData)
+    delete trip.reservations
+    return plain({trip,completed:state.completed,checklist:state.checklist,rate:state.rate,expenses:state.expenses,collections:state.collections,
+      reservations:travelVault.map(({files,...row})=>row),
+      memories:companionMemories.map(({photos,cloudFiles,...m})=>m)})
+  }
+  function applyModel(data){
+    tripData=ensureTripDataDefaults(plain(data.trip))
+    tripData.reservations=reservationsSummary(data.reservations.map(x=>({...x,reservation_date:x.date})))
+    for(const k of ['completed','checklist','rate','expenses','collections'])state[k]=plain(data[k])
+    travelVault=plain(data.reservations).map(x=>({...x,files:filesFor('reservation',x.id)}))
+    companionMemories=plain(data.memories).map(x=>{
+      const cloudFiles=filesFor('memory',x.id)
+      return {...x,cloudFiles,photos:cloudFiles.map(f=>localURLs.get(f.id)).filter(Boolean)}
+    })
+    syncDataReferences()
+  }
+  function chooseField(path,a,b){
+    const show=v=>v===undefined?'Removido':JSON.stringify(v).slice(0,350)
+    return confirm('Duas edições em '+path.slice(1)+'\n\nNeste aparelho: '+show(a)+'\n\nNa nuvem: '+show(b)+'\n\nOK mantém este aparelho. Cancelar mantém a nuvem neste campo.')?a:b
+  }
+  function pending(){return !!(fileQueue.length||removed.length||pendingOffline||syncInFlight||syncReady&&fingerprint(buildSnapshot())!==baselineFingerprint)}
+  function note(s){for(const id of ['packStatus','packDetail'])if(el(id))el(id).textContent=s}
+  function summary(){
+    if(!vault)return 'Mapa, selos e anexos privados neste aparelho.'
+    const date=new Date(vault.updated).toLocaleString('pt-BR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})
+    return (pending()?'Alterações pendentes · ':'')+privateFileRows.length+' anexo(s) · '+date
+  }
+  function paintPack(){
+    if(!el('packGet'))return
+    el('packGet').textContent=vault?'Atualizar viagem offline':'Baixar viagem para uso offline'
+    el('packGet').disabled=busyPack
+    el('packDelete').hidden=!vault
+    note(summary())
+  }
+  function serialize(fn){
+    const p=writing.then(fn)
+    writing=p.catch(()=>{note('Falha ao salvar no aparelho. Verifique o espaço e mantenha o app aberto.')})
+    return p
+  }
+  function persistPack(extras=[],clear=false,drop=[]){
+    if(!vault||!syncReady||applyingRemote||hydrating||!session?.user)return Promise.resolve()
+    const v=vault
+    const data={uid:v.uid,id:activeTripId,version:serverUpdatedAt,updated:v.updated,edition:v.edition,base:baseModel,local:model(),activeDay:state.activeDay,
+      files:privateFileRows,queue:fileQueue,removed,backups:storage.getItem(AUTO_BACKUP_KEY),dirty:pending()}
+    const encoded=pack.encode(data)
+    return serialize(async()=>{
+      if(v!==vault)return
+      const row=await pack.seal(v.key,'model',encoded)
+      if(v!==vault)return
+      await pack.commit([['header',{uid:v.uid,salt:v.salt,dirty:data.dirty}],row,...extras],clear,drop)
+      localStorage.setItem(PACK_ID,v.uid)
+      if(!busyPack)note(summary())
+    })
+  }
+  let scheduled=false
+  window.packChanged=()=>{
+    if(!vault||!syncReady||applyingRemote||scheduled)return
+    scheduled=true
+    queueMicrotask(()=>{scheduled=false;persistPack().catch(()=>{})})
+  }
+  addEventListener('pagehide',()=>window.packChanged())
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)window.packChanged()})
+  function revokeFiles(){
+    for(const url of localURLs.values())URL.revokeObjectURL(url)
+    localURLs.clear()
+  }
+  function lockPack(){
+    revision++;vault=null;offlineMode=false;fileQueue=[];removed=[];baseModel=null;revokeFiles()
+    window.privateScratch?.clear()
+  }
+  async function erasePack(){
+    lockPack()
+    await serialize(()=>pack.commit([],true))
+    localStorage.removeItem(PACK_ID)
+    el('packUnlock').hidden=true
+    paintPack()
+  }
+  function setURL(row,blob){
+    if(localURLs.has(row.id))URL.revokeObjectURL(localURLs.get(row.id))
+    localURLs.set(row.id,URL.createObjectURL(blob))
+  }
+  const localBlob=async(row,key=vault.key)=>new Blob([await pack.open(key,'file:'+row.id)],{type:row.mime_type})
+  async function fetchPrivate(row){
+    const {data,error}=await cloud.storage.from(PRIVATE_BUCKET).download(row.storage_path)
+    if(error||!data||row.size_bytes&&Number(row.size_bytes)!==data.size)throw Error('Falha ao baixar '+row.file_name)
+    return data
+  }
+  async function fillMissing(){
+    const v=vault
+    if(!v||offlineMode||!navigator.onLine)return
+    for(const row of privateFileRows){
+      if(v!==vault)return
+      if(localURLs.has(row.id))continue
+      const blob=await fetchPrivate(row)
+      const entry=await pack.seal(v.key,'file:'+row.id,await blob.arrayBuffer())
+      if(v!==vault)return
+      await serialize(()=>v===vault?pack.commit([entry]):null)
+      if(v!==vault)return
+      setURL(row,blob)
+    }
+  }
+  async function fetchPack(pass){
+    if(!navigator.onLine||offlineMode||!activeTripId||!syncReady||!session?.user)throw Error('Entre com internet para baixar a viagem.')
+    if(pending())throw Error('Aguarde o fim da sincronização antes de baixar.')
+    const uid=session.user.id,id=activeTripId,rev=revision
+    const valid=()=>{if(rev!==revision||session?.user?.id!==uid||activeTripId!==id)throw Error('Sessão alterada. Baixe novamente.')}
+    const existing=await pack.read('header')
+    if(existing&&!vault)throw Error('Abra a cópia já existente antes de atualizar.')
+    if(!('serviceWorker' in navigator))throw Error('Este navegador não oferece suporte offline.')
+    navigator.storage?.persist?.().catch(()=>{})
+    const {data:edition,error}=await cloud.from('trip_editions').select('artwork_key,stops,captions').eq('trip_id',id).maybeSingle()
+    if(error||!edition)throw Error('Não foi possível carregar os selos e as paradas.')
+    await refreshPrivateFiles()
+    const rows=[...privateFileRows],total=rows.reduce((n,r)=>n+Number(r.size_bytes||0),0)
+    const est=await navigator.storage?.estimate?.()
+    if(est?.quota&&est.quota-est.usage<total+6000000)throw Error('Espaço insuficiente para salvar a viagem.')
+    const v={...(vault||await pack.derive(pass)),uid,edition,updated:Date.now()}
+    note('Baixando mapa, aplicativo e selos…')
+    const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Reabra o app para ativar o modo offline.')),15000))])
+    await new Promise((resolve,reject)=>{
+      const ch=new MessageChannel(),timer=setTimeout(()=>reject(Error('Download interrompido. Reabra o app e tente novamente.')),180000)
+      ch.port1.onmessage=({data})=>{
+        if(data.step){note('Mapa e aplicativo · '+data.step+' / '+data.total);return}
+        clearTimeout(timer);ch.port1.close();data.ok?resolve():reject(Error('Download incompleto. Confira a internet e tente novamente.'))
+      }
+      reg.active.postMessage('download-trip-v1',[ch.port2])
+    })
+    valid()
+    const entries=[],blobs=[]
+    for(const row of rows){
+      valid();note('Baixando anexo '+(blobs.length+1)+' / '+rows.length)
+      const blob=await fetchPrivate(row)
+      entries.push(await pack.seal(v.key,'file:'+row.id,await blob.arrayBuffer()))
+      blobs.push(blob)
+    }
+    valid()
+    if(pending()||!syncReady||!pack.same(rows,privateFileRows))throw Error('A viagem mudou. Aguarde a sincronização e tente novamente.')
+    const old=vault;vault=v
+    if(!old&&localStorage.getItem(AUTO_BACKUP_KEY))window.privateScratch.set(AUTO_BACKUP_KEY,localStorage.getItem(AUTO_BACKUP_KEY))
+    try{await persistPack(entries,true)}catch(e){if(vault===v)vault=old;throw e}
+    valid();revokeFiles();rows.forEach((r,i)=>setURL(r,blobs[i]))
+    for(const k of ['tripzilla_trip_data_v100','tripzilla_journey_vault_v18','tripzilla_memories_v071','tripzilla_completed','tripzilla_checklist','tripzilla_expenses','tripzilla_collections',AUTO_BACKUP_KEY])localStorage.removeItem(k)
+    renderVault()
+  }
+  async function unlockPack(pass){
+    const head=await pack.read('header')
+    if(!head)throw Error('Esta cópia não está disponível.')
+    const rev=revision,keys=await pack.derive(pass,head.salt)
+    let data
+    try{data=pack.decode(await pack.open(keys.key,'model'))}catch{throw Error('Senha incorreta ou cópia indisponível.')}
+    if(data.uid!==head.uid||session?.user&&session.user.id!==data.uid)throw Error('Esta cópia pertence à outra conta.')
+    if(revision!==rev)throw Error('Sessão alterada. Tente novamente.')
+    hydrating=true
+    try{
+      vault={...keys,uid:data.uid,edition:data.edition,updated:data.updated}
+      offlineMode=true
+      session=session||{user:{id:data.uid}}
+      activeTripId=data.id;serverUpdatedAt=data.version;privateFileRows=data.files
+      fileQueue=data.queue;removed=data.removed;baseModel=data.base
+      localStorage.setItem(TRIP_ID_KEY,data.id)
+      let missing=0
+      for(const r of privateFileRows){
+        try{const blob=await localBlob(r);if(revision!==rev)return;setURL(r,blob)}catch{missing++}
+      }
+      applyModel(data.base);baselineFingerprint=fingerprint(buildSnapshot())
+      applyModel(data.local);state.activeDay=data.activeDay
+      if(data.backups)storage.setItem(AUTO_BACKUP_KEY,data.backups)
+      renderAll();renderV18All();applyUiSettings()
+      document.documentElement.classList.add('signed25')
+      window.mixRefresh?.()
+      art25.load(cloud,data.id,data.edition).catch(()=>note('Selos indisponíveis. Atualize a viagem.'))
+      syncReady=true;pendingOffline=data.dirty
+      setButtonState('offline');paintPack()
+      if(missing)note(missing+' anexo(s) indisponíveis. Atualize com internet.')
+    }finally{hydrating=false}
+    if(navigator.onLine)setTimeout(reconnect,50)
+  }
+
+  async function enqueueFiles(type,source,files){
+    const v=vault,items=[],entries=[]
+    for(const f of files){
+      if(!PRIVATE_FILE_TYPES.has(f.type.toLowerCase())||f.size>PRIVATE_FILE_MAX)throw Error('Use PDF ou imagem de até 20 MB.')
+      const id=crypto.randomUUID()
+      const row={id,entity_type:type,entity_source_id:String(source),file_name:f.name,mime_type:f.type,size_bytes:f.size,uploaded_by:v.uid,trip_id:activeTripId,
+        storage_path:activeTripId+'/'+type+'/'+safePathPart(source)+'/'+id+'-'+safePathPart(f.name)}
+      entries.push(await pack.seal(v.key,'file:'+id,await f.arrayBuffer()))
+      items.push(row)
+    }
+    if(v!==vault||!syncReady)throw Error('Aguarde a sincronização e tente novamente.')
+    privateFileRows.push(...items);fileQueue.push(...items)
+    try{await persistPack(entries)}catch(err){
+      privateFileRows=privateFileRows.filter(x=>!items.includes(x));fileQueue=fileQueue.filter(x=>!items.includes(x));throw err
+    }
+    items.forEach((r,i)=>setURL(r,files[i]))
+    dispatchEvent(new CustomEvent('tripzilla-files-updated'))
+    if(navigator.onLine&&!offlineMode)flushFiles()
+    return items
+  }
+  async function flushFiles(){
+    if(fileSync||!vault||offlineMode||!navigator.onLine||!syncReady||busyPack||(!fileQueue.length&&!removed.length))return
+    const v=vault;fileSync=true
+    try{
+      while(fileQueue.length&&vault===v){
+        const row=fileQueue[0],blob=await localBlob(row)
+        if(v!==vault)return
+        const {error}=await cloud.storage.from(PRIVATE_BUCKET).upload(row.storage_path,blob,{contentType:row.mime_type,upsert:false})
+        if(error&&Number(error.statusCode)!==409&&!/already exists|duplicate/i.test(error.message))throw error
+        const {error:insert}=await cloud.from('trip_files').insert(row)
+        if(insert&&insert.code!=='23505')throw insert
+        if(v!==vault)return
+        fileQueue.shift();await persistPack()
+      }
+      while(removed.length&&vault===v){
+        const row=removed[0]
+        const {error}=await cloud.storage.from(PRIVATE_BUCKET).remove([row.storage_path])
+        if(error)throw error
+        const {error:db}=await cloud.from('trip_files').delete().eq('id',row.id)
+        if(db)throw db
+        if(v!==vault)return
+        removed.shift();await persistPack([],false,['file:'+row.id])
+      }
+      if(v===vault){queueCloudSave(true);paintPack()}
+    }catch{note('Anexos pendentes. Tentaremos novamente ao conectar.');setButtonState('offline','Anexos pendentes')}
+    finally{fileSync=false}
+  }
+  async function reconnect(){
+    if(!vault||!navigator.onLine||rejoining||busyPack||!syncReady||syncInFlight||fileSync||!offlineMode)return
+    const v=vault
+    rejoining=true
+    try{
+      const {data:{session:next}}=await cloud.auth.getSession()
+      if(v!==vault)return
+      if(!next||next.user.id!==v.uid){el('packLogin').hidden=false;note('Entre novamente com a conta que baixou esta viagem para sincronizar.');return}
+      const {data,error}=await cloud.from('app_authorized_users').select('access_role').eq('user_id',v.uid).maybeSingle()
+      if(v!==vault||error)return
+      if(!data){await erasePack();session=null;lockPublicShell();return}
+      session=next;el('packLogin').hidden=true
+      const check=await cloud.from('trips').select('updated_at').eq('id',activeTripId).maybeSingle()
+      if(v!==vault||check.error)return
+      if(!check.data){await erasePack();session=null;lockPublicShell();return}
+      offlineMode=false
+      if(check.data.updated_at!==serverUpdatedAt||!pending()){
+        await loadCloudTrip(false,false,true)
+      }
+      await flushFiles()
+    }catch{if(v===vault)offlineMode=true}
+    finally{
+      rejoining=false
+      if(v===vault&&!offlineMode&&syncReady){
+        if(pendingOffline||fingerprint(buildSnapshot())!==baselineFingerprint)queueCloudSave(true)
+        else if(!fileQueue.length&&!removed.length)setButtonState('saved')
+      }
+    }
+  }
+  function regain(){
+    if(vault){if(offlineMode)reconnect();else flushFiles()}
+  }
+  addEventListener('online',regain)
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)regain()})
+  setInterval(()=>{if(!document.hidden)regain()},12000)
+  function installOfflineUI(){
+    const box=document.createElement('div')
+    box.id='packBox'
+    box.innerHTML='<button type="button" id="packGet">Baixar viagem para uso offline</button><small id="packStatus" aria-live="polite"></small><button id="packDelete" hidden>Remover cópia offline</button><button id="packLogin" hidden>Entrar para sincronizar</button>'
+    box.hidden=true;document.body.append(box)
+    document.addEventListener('DOMContentLoaded',()=>{(document.querySelector('#edition .mix-info')||el('edition')).append(box);box.hidden=false;paintPack()})
+    const dlg=document.createElement('dialog')
+    dlg.className='install-help';dlg.id='packDialog'
+    dlg.innerHTML='<form><h2></h2><p></p><label>Senha offline<input type="password" minlength="8" required autocomplete="off"></label><label>Repita a senha<input type="password" autocomplete="off"></label><p id="packDetail" role="status"></p><button type="submit">Baixar</button><button type="button">Cancelar</button></form>'
+    document.body.append(dlg)
+    const form=dlg.firstChild,[pass,repeat]=form.querySelectorAll('input'),[yes,no]=form.querySelectorAll('button')
+    const unlock=document.createElement('button');unlock.id='packUnlock';unlock.textContent='Abrir viagem offline';unlock.hidden=!localStorage.getItem(PACK_ID)
+    el('privateEntry').append(unlock)
+    const forget=document.createElement('button')
+    forget.id='packForget';forget.hidden=true;forget.textContent='Esqueci a senha offline'
+    el('privateEntry').append(forget)
+    forget.onclick=async()=>{
+      if(!navigator.onLine||!(await cloud.auth.getUser()).data.user)return msg('Entre com internet para recuperar o acesso online.')
+      const h=await pack.read('header')
+      if(!h||h.uid!==session?.user?.id)return
+      if(h.dirty)return msg('Há alterações não enviadas. A cópia foi preservada. Use a senha offline para sincronizar.')
+      if(confirm('Remover a cópia offline e abrir a viagem da nuvem?')){await erasePack();location.reload()}
+    }
+    const mode=reading=>{
+      const setup=!reading&&!vault
+      form.reset();pass.parentNode.hidden=repeat.parentNode.hidden=false
+      pass.disabled=pass.parentNode.hidden=!reading&&!setup;repeat.disabled=repeat.parentNode.hidden=!setup
+      form.querySelector('h2').textContent=reading?'Abrir viagem offline':'Viagem no aparelho'
+      const bytes=privateFileRows.reduce((a,f)=>a+Number(f.size_bytes||0),0)
+      form.querySelector('p').textContent=reading?'Digite a senha escolhida neste aparelho.':'Cerca de '+Math.ceil(55+bytes/1048576)+' MB · '+DAYS.length+' dias, selos, mapa de vias principais e '+privateFileRows.length+' anexo(s). Links externos exigem internet. '+(setup?'Escolha uma senha local de pelo menos 8 caracteres. Ela não pode ser recuperada.':'')
+      yes.textContent=reading?'Abrir':'Baixar';el('packDetail').textContent=''
+      if(!dlg.open)dlg.showModal()
+      form.onsubmit=async e=>{
+        e.preventDefault()
+        if(setup&&pass.value!==repeat.value){el('packDetail').textContent='As senhas não coincidem.';return}
+        busyPack=true;yes.disabled=no.disabled=true
+        try{
+          if(reading)await unlockPack(pass.value);else await fetchPack(pass.value)
+          form.reset();dlg.close();busyPack=false;paintPack()
+          if(!reading)showToast('Viagem baixada','Abra pelo ícone e escolha Abrir viagem offline.','success')
+        }catch(err){note(err.name==='QuotaExceededError'?'Espaço insuficiente no aparelho.':err.message||'Falha ao salvar.')}
+        finally{yes.disabled=no.disabled=false;busyPack=false;el('packGet').disabled=false}
+      }
+    }
+    no.onclick=()=>{form.reset();dlg.close()}
+    dlg.oncancel=e=>{if(busyPack)e.preventDefault()}
+    unlock.onclick=()=>mode(true)
+    el('packGet').onclick=()=>mode(false)
+    el('packDelete').onclick=async()=>{
+      if(pending()||busyPack)return note('Sincronize as alterações antes de remover.')
+      if(confirm('Apagar somente a cópia offline deste aparelho?')){await erasePack();location.reload()}
+    }
+    el('packLogin').onclick=async()=>{await persistPack();lockPack();session=null;lockPublicShell();unlock.hidden=false}
+    paintPack()
+  }
+
   function styles(){
     if(document.getElementById('tripzillaCloudStyles')) return;
     const s=document.createElement('style');
@@ -111,7 +434,12 @@
       statusEl=box.querySelector('#cloudStatus'); box.querySelector('.tripzilla-cloud-close').onclick=close;
       box.querySelector('#cloudReload').onclick=()=>loadCloudTrip(true);
       box.querySelector('#cloudSaveNow').onclick=()=>queueCloudSave(true);
-      box.querySelector('#setPassword').onclick=()=>{close();passwordDialog()};box.querySelector('#cloudSignOut').onclick=()=>cloud.auth.signOut();
+      box.querySelector('#setPassword').onclick=()=>{close();passwordDialog()};box.querySelector('#cloudSignOut').onclick=async()=>{
+        if(vault&&(busyPack||pending())){setStatus('Sincronize antes de sair.','error');return}
+        if(vault&&!confirm('Sair e apagar a cópia offline deste aparelho?'))return
+        if(vault)await erasePack()
+        close();session=null;lockPublicShell();await cloud.auth.signOut({scope:'local'})
+      };
     }else{
       close();el('loginEmail').focus()
     }
@@ -217,6 +545,7 @@
     return row?.mime_type==='application/pdf'?'📄':'🖼️';
   }
   async function signedPrivateUrl(row, expiresIn=900){
+    if(localURLs.has(row?.id))return localURLs.get(row.id);
     if(!row?.storage_path||!session?.user)return '';
     const {data,error}=await cloud.storage.from(PRIVATE_BUCKET).createSignedUrl(row.storage_path,expiresIn);
     if(error)throw error;
@@ -235,7 +564,8 @@
   }
   async function uploadPrivateFiles(entityType,sourceId,files){
     if(!session?.user||!activeTripId)throw new Error('Entre na sua conta antes de enviar arquivos.');
-    if(!navigator.onLine)throw new Error('Você está offline. Conecte-se para enviar arquivos.');
+    if(vault)return enqueueFiles(entityType,sourceId,[...files]);
+    if(!navigator.onLine)throw new Error('Baixe a viagem antes de usar anexos offline.');
     if(!['reservation','memory'].includes(entityType))throw new Error('Tipo de anexo inválido.');
     const selected=[...(files||[])];
     if(!selected.length)return [];
@@ -262,7 +592,7 @@
         await cloud.storage.from(PRIVATE_BUCKET).remove([path]).catch(()=>{});
         throw rowErr;
       }
-      privateFileRows.push(row);
+      privateFileRows.push(row);queueCloudSave(true);
       uploaded.push(row);
     }
     window.dispatchEvent(new CustomEvent('tripzilla-files-updated'));
@@ -271,6 +601,13 @@
   async function openPrivateFile(fileId){
     const row=privateFileRows.find(x=>x.id===fileId);
     if(!row)throw new Error('Arquivo não encontrado.');
+    if(localURLs.has(row.id)){
+      const dlg=document.createElement('dialog');dlg.className='local-preview'
+      const link=document.createElement('a');link.href=localURLs.get(row.id);link.download=row.file_name;link.textContent='Baixar arquivo'
+      const close=document.createElement('button');close.textContent='Fechar';close.onclick=()=>dlg.close()
+      const media=document.createElement(row.mime_type==='application/pdf'?'iframe':'img')
+      media.src=link.href;media.title=row.file_name;dlg.append(close,link,media);document.body.append(dlg);dlg.onclose=()=>dlg.remove();dlg.showModal();return
+    }
     const url=await signedPrivateUrl(row,300);
     if(!url)throw new Error('Não foi possível gerar o acesso temporário.');
     window.open(url,'_blank','noopener');
@@ -278,11 +615,17 @@
   async function deletePrivateFile(fileId){
     const row=privateFileRows.find(x=>x.id===fileId);
     if(!row)return;
+    if(vault){
+      if(fileSync||busyPack)throw Error('Aguarde o envio dos arquivos.')
+      privateFileRows=privateFileRows.filter(x=>x.id!==row.id)
+      removed.push(row);fileQueue=fileQueue.filter(x=>x.id!==row.id)
+      await persistPack();flushFiles();dispatchEvent(new CustomEvent('tripzilla-files-updated'));return
+    }
     const {error:storageError}=await cloud.storage.from(PRIVATE_BUCKET).remove([row.storage_path]);
     if(storageError)throw storageError;
     const {error:dbError}=await cloud.from('trip_files').delete().eq('id',row.id);
     if(dbError)throw dbError;
-    privateFileRows=privateFileRows.filter(x=>x.id!==row.id);
+    privateFileRows=privateFileRows.filter(x=>x.id!==row.id);queueCloudSave(true);
     window.dispatchEvent(new CustomEvent('tripzilla-files-updated'));
   }
   async function previewRows(rows){
@@ -301,7 +644,7 @@
 
   let checking=false
   function safeToRefresh(){
-    return syncReady && !applyingRemote && !syncInFlight && !pendingOffline && !document.hidden &&
+    return !rejoining && !syncingModel && !offlineMode && !busyPack && !fileSync && !fileQueue.length && !removed.length && syncReady && !applyingRemote && !syncInFlight && !pendingOffline && !document.hidden &&
       !document.activeElement?.matches('input,textarea,select,[contenteditable],iframe') &&
       !document.querySelector('dialog[open],.modal.open,.tripzilla-cloud-backdrop') &&
       fingerprint(buildSnapshot())===baselineFingerprint
@@ -319,15 +662,28 @@
   setInterval(refreshShared,7000)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshShared()})
   window.addEventListener('online',refreshShared)
-  async function loadCloudTrip(showStatus=false,background=false){
+  async function loadCloudTrip(showStatus=false,background=false,reconcile=false){
+    if(offlineMode){reconnect();return}
+    if(vault&&syncReady&&pending())reconcile=true
+    const cached=vault&&syncReady?model():null
+    const savedBase=baseModel,oldFiles=privateFileRows
+    const savedFp=baselineFingerprint,oldVersion=serverUpdatedAt
+    if(vault&&syncReady&&!background){
+      syncingModel=true
+      try{await persistPack()}finally{syncingModel=false}
+    }
+
     if(!session?.user)return;
     let ownsLoad=!background;const loadingUser=session.user.id, previousVersion=serverUpdatedAt;
     if(!background){applyingRemote=true; syncReady=false; setButtonState('loading')}
+    const shell=document.querySelector('.app-shell')
+    if(vault&&cached&&!background)shell.inert=true
     try{
       if(showStatus)setStatus('Carregando dados privados…');
       const saved=localStorage.getItem(TRIP_ID_KEY);
       const {data:trips,error:te}=await cloud.from('trips').select('*').order('created_at',{ascending:false}).limit(20); if(te)throw te;
       const trip=(trips||[]).find(t=>t.id===saved)||(trips||[])[0];
+      if(vault&&trip?.id!==activeTripId)throw Error('Viagem não disponível');
       if(!trip){ if(showStatus)setStatus('Sua conta está pronta. A viagem ainda será migrada para a nuvem.','ok'); setButtonState('saved'); return; }
 
       const [daysR,itemsR,resR,checkR,expR,colR,memR,setR,fileR]=await Promise.all([
@@ -347,7 +703,9 @@
         ownsLoad=true;applyingRemote=true;syncReady=false
       }
       localStorage.setItem(TRIP_ID_KEY,trip.id); serverUpdatedAt=trip.updated_at;
-      activeTripId=trip.id; privateFileRows=fileR.data||[];
+      activeTripId=trip.id; privateFileRows=(fileR.data||[]).filter(f=>!removed.some(x=>x.id===f.id))
+      for(const row of fileQueue)if(!privateFileRows.some(f=>f.id===row.id))privateFileRows.push(row)
+
       const itemsByDay=new Map(); for(const it of itemsR.data||[]){if(!itemsByDay.has(it.day_id))itemsByDay.set(it.day_id,[]);itemsByDay.get(it.day_id).push(it)}
       const days=(daysR.data||[]).map(d=>({id:d.day_number,date:shortDate(d.date),wd:d.metadata?.wd||weekday(d.date),region:d.region||'other',title:d.title,sub:d.subtitle||'',photo:d.metadata?.photo||'tokyo',hotel:d.hotel||'',transport:d.transport||'',cost:Number(d.estimated_cost_jpy)||0,acts:(itemsByDay.get(d.id)||[]).map((it,i)=>({id:it.metadata?.source_id||`${d.day_number}${String.fromCharCode(97+i)}`,t:it.title,opt:Boolean(it.optional)})),tip:d.tip||''}));
       const check={}; const checkState={}; for(const row of checkR.data||[]){(check[row.group_name]??=[]).push(row.label);const idx=check[row.group_name].length-1;checkState[row.metadata?.source_key||`${row.group_name}-${idx}`]=Boolean(row.completed)}
@@ -369,19 +727,36 @@
           return {id:sourceId,day:m.day_id?(daysR.data||[]).find(d=>d.id===m.day_id)?.day_number||1:1,text:m.text||'',mood:m.mood||'',photos:photos.map(p=>p._signedUrl).filter(Boolean),cloudFiles:photos,createdAt:m.created_at};
         }));
         companionMemories=memoryRows;
-        localStorage.setItem('tripzilla_memories_v071',JSON.stringify(companionMemories));
+        storage.setItem('tripzilla_memories_v071',JSON.stringify(companionMemories));
+      }
+      if(session?.user?.id!==loadingUser)return
+      syncDataReferences()
+      baseModel=model()
+      const freshFp=fingerprint(buildSnapshot())
+      if(vault&&cached&&savedBase&&reconcile){
+        const merged=pack.merge(savedBase,cached,baseModel,'',chooseField)
+        applyModel(merged)
       }
       syncDataReferences();
-      try{localStorage.setItem('tripzilla_trip_data_v100',JSON.stringify(tripData));save();persistUiSettings();if(typeof saveTravelVault==='function')saveTravelVault()}catch{}
+      try{storage.setItem('tripzilla_trip_data_v100',JSON.stringify(tripData));save();persistUiSettings();if(typeof saveTravelVault==='function')saveTravelVault()}catch{}
       renderAll(); if(typeof renderV18All==='function')renderV18All(); if(typeof applyUiSettings==='function')applyUiSettings();
       if(session?.user?.id!==loadingUser)return;
       document.documentElement.classList.add('signed25');
       window.mixRefresh?.();art25.load(cloud,trip.id).catch(()=>setStatus('Falha ao abrir os selos. Recarregue a viagem.'));
-      baselineFingerprint=fingerprint(buildSnapshot()); syncReady=true; pendingOffline=false; setButtonState('saved',`Sincronizado ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`);
+      baselineFingerprint=freshFp; syncReady=true; pendingOffline=false;
+      if(vault){
+        vault.updated=Date.now()
+        fillMissing().then(()=>{if(vault)window.packChanged()}).catch(()=>note('Há anexos pendentes de download. Atualize a cópia.'))
+        if(fingerprint(buildSnapshot())!==freshFp)queueCloudSave(true)
+      }
+      setButtonState('saved',`Sincronizado ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`);
       if(showStatus)setStatus(`Viagem carregada: ${days.length} dias e ${(itemsR.data||[]).length} atividades. Sincronização automática ativa.`,'ok');
     }catch(err){
+      if(cached&&vault&&session?.user?.id===loadingUser&&ownsLoad){
+        privateFileRows=oldFiles;serverUpdatedAt=oldVersion;baselineFingerprint=savedFp;baseModel=savedBase;applyModel(cached);syncReady=true;offlineMode=true
+      }
       console.error('[Tripzilla Cloud]',err); setButtonState(navigator.onLine?'error':'offline',err?.message||'Falha ao carregar'); if(showStatus)setStatus(err?.message||'Não foi possível carregar a viagem.','error');
-    }finally{ if(ownsLoad)applyingRemote=false; }
+    }finally{ if(ownsLoad){applyingRemote=false;shell.inert=false} }
   }
 
 
@@ -417,20 +792,23 @@
 
   async function saveSnapshot(force=false){
     if(!syncReady||applyingRemote||!session?.user)return;
+    if(syncingModel||rejoining)return
+    if(offlineMode){window.packChanged();regain();return}
     const tripId=localStorage.getItem(TRIP_ID_KEY); if(!tripId)return;
-    const snapshot=buildSnapshot(); const fp=fingerprint(snapshot);
+    const sentModel=model();const snapshot=buildSnapshot(); const fp=fingerprint(snapshot);
     if(!force&&fp===baselineFingerprint)return;
-    if(!navigator.onLine){ pendingOffline=true; setButtonState('offline','Alterações aguardando internet'); return; }
+    if(!navigator.onLine){if(vault)offlineMode=true; pendingOffline=true; setButtonState('offline','Alterações aguardando internet'); return; }
     if(syncInFlight){ syncQueued=true; return; }
     syncInFlight=true; syncQueued=false; setButtonState('saving'); setStatus('Salvando alterações…');
     try{
       const {data,error}=await cloud.rpc('save_trip_snapshot',{p_trip_id:tripId,p_expected_updated_at:serverUpdatedAt,p_payload:snapshot});
       if(error)throw error;
-      serverUpdatedAt=data?.updated_at||serverUpdatedAt; baselineFingerprint=fp; pendingOffline=false;
+      if(activeTripId!==tripId)return; baseModel=sentModel;serverUpdatedAt=data?.updated_at||serverUpdatedAt; baselineFingerprint=fp; pendingOffline=false;
       setButtonState('saved',`Salvo ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`); setStatus('Alterações salvas na nuvem.','ok');
     }catch(err){
       const msg=String(err?.message||'');
       if(msg.includes('TRIPZILLA_SYNC_CONFLICT')||err?.code==='40001'){
+        if(vault){pendingOffline=true;offlineMode=true;setTimeout(reconnect,200);return}
         syncReady=false; setButtonState('conflict','Existe uma versão mais recente em outro dispositivo');
         setStatus('Há uma versão mais recente na nuvem. Recarregue da nuvem antes de continuar.','error');
         if(typeof showToast==='function')showToast('Conflito de sincronização','Outro dispositivo salvou uma versão mais recente. Use ☁ Nuvem → Recarregar da nuvem.','warning');
@@ -440,18 +818,19 @@
         setButtonState('error',msg); setStatus(msg||'Não foi possível salvar agora.','error');
       }
     }finally{
-      syncInFlight=false;
+      syncInFlight=false;window.packChanged();
       if(syncQueued&&syncReady)setTimeout(()=>saveSnapshot(false),150);
     }
   }
 
+  let lastLocal=''
   function detectLocalChanges(){
     if(!syncReady||applyingRemote||!session?.user)return;
-    const fp=fingerprint(buildSnapshot()); if(fp!==baselineFingerprint)scheduleCloudSave(false);
+    const fp=fingerprint(buildSnapshot()); if(fp!==baselineFingerprint){if(vault&&fp!==lastLocal){lastLocal=fp;window.packChanged()}if(!offlineMode)scheduleCloudSave(false)}
   }
 
-  window.addEventListener('online',()=>{if(session?.user){setButtonState('saved');if(pendingOffline||fingerprint(buildSnapshot())!==baselineFingerprint)queueCloudSave(true)}});
-  window.addEventListener('offline',()=>{if(session?.user)setButtonState('offline','Sem conexão. Alterações ficam neste aparelho.')});
+  window.addEventListener('online',()=>{if(!rejoining&&!offlineMode&&session?.user){setButtonState('saved');if(pendingOffline||fingerprint(buildSnapshot())!==baselineFingerprint)queueCloudSave(true)}});
+  window.addEventListener('offline',()=>{if(vault){offlineMode=true;window.packChanged()}if(session?.user)setButtonState('offline','Sem conexão. Alterações ficam neste aparelho.')});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&session?.user&&syncReady&&fingerprint(buildSnapshot())!==baselineFingerprint)queueCloudSave(true)});
   window.addEventListener('beforeunload',()=>{if(session?.user&&syncReady&&fingerprint(buildSnapshot())!==baselineFingerprint)localStorage.setItem('tripzilla_cloud_unsynced','1')});
   setInterval(detectLocalChanges,SYNC_POLL_MS);
@@ -472,24 +851,43 @@
       return true;
     }catch(err){
       console.error('[Tripzilla Access]',err);
-      await cloud.auth.signOut();
       session=null; localStorage.removeItem(TRIP_ID_KEY); lockPublicShell(); setButtonState('error','Não foi possível validar seu acesso.');
       return false;
     }
   }
 
-  styles(); setButtonState('idle');
-  cloud.auth.getSession().then(async ({data})=>{
-    if(await authorizeSession(data.session)) loadCloudTrip(false);
-  });
-  cloud.auth.onAuthStateChange((_event,next)=>{
-    if(next?.user && next.user.id===session?.user?.id && syncReady && ['TOKEN_REFRESHED','SIGNED_IN'].includes(_event)){session=next;refreshShared();return}
-    setTimeout(async()=>{
+
+  styles();setButtonState('idle')
+  installOfflineUI()
+  let initializing=false
+  async function boot(next,event){
+    if(hydrating||busyPack)return
+    if(!next){
+      if(vault&&event!=='SIGNED_OUT'){offlineMode=true;return}
+      if(vault)lockPack()
+      session=null;lockPublicShell();return
+    }
+    if(vault&&next.user.id===vault.uid){session=next;regain();if(!offlineMode)refreshShared();return}
+    if(vault){lockPack();lockPublicShell()}
+    if(initializing)return
+    if(syncReady&&session?.user?.id===next.user.id&&event!=='PASSWORD_RECOVERY'){session=next;refreshShared();return}
+    initializing=true
+    try{
+      if(localStorage.getItem(PACK_ID)===next.user.id&&await pack.read('header')){
+        session=next
+        if(event==='PASSWORD_RECOVERY')passwordDialog()
+        msg('Use Abrir viagem offline para desbloquear a cópia e sincronizar.')
+        el('packUnlock').hidden=false
+        el('packForget').hidden=false
+        return
+      }
       if(await authorizeSession(next)){
         pw.value=''
-        if(_event==='PASSWORD_RECOVERY')passwordDialog()
-        loadCloudTrip(false)
-      }else if(next)msg('Esta conta não tem acesso à viagem.')
-    },0);
-  });
+        if(event==='PASSWORD_RECOVERY')passwordDialog()
+        await loadCloudTrip(false)
+      }else msg('Não foi possível validar o acesso.')
+    }finally{initializing=false}
+  }
+  cloud.auth.onAuthStateChange((event,next)=>setTimeout(()=>boot(next,event),0))
+  cloud.auth.getSession().then(({data})=>boot(data.session,'INITIAL_SESSION'))
 })();

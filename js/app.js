@@ -58,7 +58,7 @@ function syncDataReferences(){
   if(!DAYS.some(d=>d.id===state?.activeDay) && DAYS.length) state.activeDay=DAYS[0].id;
 }
 function persistTripData(){
-  window.localStorage.setItem(TRIP_DATA_KEY,JSON.stringify(tripData));
+  storage.setItem(TRIP_DATA_KEY,JSON.stringify(tripData));
   syncDataReferences();
   scheduleAutoBackup('roteiro');
 }
@@ -76,7 +76,17 @@ const storage = (() => {
     const test = '__tripzilla_test__';
     window.localStorage.setItem(test, '1');
     window.localStorage.removeItem(test);
-    return window.localStorage;
+    if(!PUBLIC_AUTH_MODE)return window.localStorage
+    const scratch=window.privateScratch=new Map()
+    const personal=k=>/^tripzilla_(trip_data|completed|checklist|expenses|collections|journey_vault|memories)|^tripzilla-auto-backups/.test(k)
+    return {
+      getItem:k=>scratch.has(k)?scratch.get(k):localStorage.getItem(k),
+      setItem(k,v){
+        if(!personal(k)||!localStorage.getItem('tripzilla_pack_user'))return localStorage.setItem(k,v)
+        scratch.set(k,String(v));window.packChanged?.()
+      },
+      removeItem(k){scratch.delete(k);localStorage.removeItem(k)}
+    }
   } catch {
     const memory = new Map();
     return {getItem:key=>memory.has(key)?memory.get(key):null,setItem:(key,value)=>memory.set(key,String(value)),removeItem:key=>memory.delete(key)};
@@ -733,7 +743,7 @@ document.getElementById('saveMemory')?.addEventListener('click',async()=>{
       memory.cloudFiles=previews;memory.photos=previews.map(r=>r._signedUrl).filter(Boolean);
       storage.setItem(COMPANION_MEMORY_KEY,JSON.stringify(companionMemories));
       renderMemories();
-      showToast('Memória salva na nuvem',`${rows.length} ${rows.length===1?'foto enviada':'fotos enviadas'} com acesso privado.`,'success');
+      showToast(navigator.onLine?'Memória registrada':'Memória salva no aparelho',`${rows.length} ${rows.length===1?'foto enviada':'fotos enviadas'} na viagem. Confira a sincronização em Início.`,'success');
     }catch(err){
       showToast('Memória salva, fotos pendentes',err?.message||'Não foi possível enviar as fotos agora.','warning');
     }
@@ -840,7 +850,7 @@ document.getElementById('vaultForm')?.addEventListener('submit',async e=>{
   travelVault.push(item);saveTravelVault();e.target.reset();renderV18All();
   if(files.length){
     if(!window.tripzillaFiles?.ready?.()){showToast('Item salvo','Entre na nuvem e conecte-se para enviar os anexos.','warning');return;}
-    try{showToast('Enviando anexos','Guardando os arquivos no espaço privado…','info');item.files=await window.tripzillaFiles.upload('reservation',item.id,files);renderVault();showToast('Item e anexos salvos',`${files.length} ${files.length===1?'arquivo enviado':'arquivos enviados'} com acesso privado.`,'success');}
+    try{showToast('Enviando anexos','Guardando os arquivos no espaço privado…','info');item.files=await window.tripzillaFiles.upload('reservation',item.id,files);renderVault();showToast(navigator.onLine?'Item e anexos registrados':'Salvo localmente para sincronizar',`${files.length} ${files.length===1?'arquivo enviado':'arquivos enviados'} na viagem. Confira a sincronização em Início.`,'success');}
     catch(err){showToast('Item salvo, anexo pendente',err?.message||'Não foi possível enviar o arquivo agora.','warning');}
   }
 });
@@ -864,7 +874,7 @@ function showToast(title,message='',type='info'){
 function updateConnectionStatus(){
   const banner=document.getElementById('connectionStatus');if(!banner)return;
   const offline=!navigator.onLine;banner.classList.toggle('hidden',!offline);
-  if(offline)text('connectionStatus','Offline · roteiro disponível neste aparelho');
+  if(offline)text('connectionStatus','Offline · confira a cópia em Início');
 }
 function compactMemoryForSnapshot(memory){return {...memory,photos:[]};}
 function buildBackupPayload(compact=false){

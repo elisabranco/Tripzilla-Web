@@ -195,3 +195,18 @@ html.signed25 body #edition .mix-clock{padding:10px 0 14px!important}
 html.signed25 body #edition .mix-info h2{margin-top:18px!important}
 }
 }
+@layer mix{
+#packBox{margin:12px 0;border-block:1px solid var(--ml);padding:14px 0}
+html.signed25 body #edition #packBox button,#packDialog button,#privateEntry #packUnlock{background:var(--lime,#c6f562)!important;border:none!important;border-radius:7px!important;padding:13px!important;color:#161615!important;font:700 15px Arial!important;cursor:pointer}
+html.signed25 body #edition #packBox button[hidden],#privateEntry #packUnlock[hidden]{display:none!important}
+html.signed25 body #edition #packBox #packDelete,#packDialog button[type=button]{color:var(--ms,#655)!important;background:none!important;font-size:13px!important}
+#packBox #packStatus{display:block!important;margin:12px 0 0!important;text-transform:none!important;letter-spacing:0!important;text-align:center!important;font:14px/1.4 Arial!important;color:var(--ms)!important}
+#packDialog{background:var(--mp,#faf8f3);color:var(--mf,#191918)}
+#packDialog button{float:none}
+#packDialog label{font:600 14px Arial}
+#packDialog input{display:block;width:100%;font-size:16px;padding:12px;border:1px solid currentColor;border-radius:5px;color:inherit;background:none;margin:6px 0 14px}
+#packDialog label[hidden]{display:none!important}
+.local-preview{background:var(--mp);color:var(--mf);width:95vw;border:none;padding:12px}
+.local-preview :is(iframe,img){width:100%;height:75vh;object-fit:contain;display:block;border:none}
+.local-preview :is(button,a){color:inherit;background:none;border:0;font:16px Arial;margin:10px;cursor:pointer}
+}

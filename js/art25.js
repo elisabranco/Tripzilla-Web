@@ -13,10 +13,10 @@ window.art25=(()=>{
  const link=urls[n]
  document.querySelectorAll('.mix-ticket-art[data-index="'+n+'"],.mix-back[data-index="'+n+'"],.mix-mini[data-index="'+n+'"],[data-stamp-day="'+n+'"] img,[data-day="'+n+'"] .day-stamp-image,.ticket-art[data-no="'+n+'"] img,.ed-print[data-no="'+n+'"] img,#art-grid button:nth-child('+n+') img[data-index="'+n+'"],#art-grid img[data-index="'+n+'"]'+(n===25?',.summary-stamp':'')).forEach(img=>img.src=link)
  }
- async function load(client,trip){
+ async function load(client,trip,cached){
  if(identity===trip)return
  const run=++token
- const {data,error}=await client.from('trip_editions').select('artwork_key,stops,captions').eq('trip_id',trip).maybeSingle()
+ const {data,error}=cached?{data:cached}:await client.from('trip_editions').select('artwork_key,stops,captions').eq('trip_id',trip).maybeSingle()
  if(error||!data||run!==token)return
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(data.artwork_key),c=>c.charCodeAt(0)),{name:'AES-GCM'},false,['decrypt'])
  if(run!==token)return
