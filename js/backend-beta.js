@@ -290,6 +290,16 @@
       const check=await cloud.from('trips').select('updated_at').eq('id',activeTripId).maybeSingle()
       if(v!==vault||check.error)return
       if(!check.data){await erasePack();session=null;lockPublicShell();return}
+      const editionResult=await cloud.from('trip_editions').select('stops,captions').eq('trip_id',activeTripId).maybeSingle()
+      if(v!==vault)return
+      const edition=editionResult.data
+      if(edition && (!pack.same(v.edition.captions,edition.captions)||!pack.same(v.edition.stops,edition.stops))){
+        Object.assign(v.edition,{captions:edition.captions,stops:edition.stops})
+        art25.reset()
+        art25.load(cloud,activeTripId,v.edition).catch(()=>note('Atualize a viagem offline para ver os selos.'))
+        await persistPack()
+        if(v!==vault)return
+      }
       offlineMode=false
       if(check.data.updated_at!==serverUpdatedAt||!pending()){
         await loadCloudTrip(false,false,true)
