@@ -96,7 +96,7 @@ window.mixStats=()=>{
  const counts=Object.entries(CHECKLIST).flatMap(([g,list])=>list.map((_,i)=>state.checklist[g+'-'+i]))
  text('mixTasks',counts.filter(Boolean).length+' de '+counts.length+' tarefas')
  text('mixDocs',travelVault.length+(travelVault.length===1?' registro':' registros'))
- text('mixMoney',fmtYen(BUDGET.reduce((s,b)=>s+Number(b.yen||0),0))+' distribuídos')
+ text('mixMoney',fmtYen(allocatedYen())+' distribuídos')
  info.querySelector('h2').textContent=tripData.meta.startDate>new Date().toLocaleDateString('sv-SE')?'Antes de partir':'Minha viagem'
 }
 const book=q('#passbook'),pad=n=>String(n).padStart(2,'0')
@@ -123,7 +123,7 @@ window.makeBook=()=>{
  q('.mix-detail h3').textContent=cleanTitle(d.title)
  d.acts.forEach((a,i)=>{
  const b=make('button',state.completed[a.id]?'done':'','<span></span><time></time>')
- b.firstChild.textContent=a.t;b.lastChild.textContent=timelineLabel(d,a,i)
+ b.firstChild.textContent=pricedActivity(a.t);b.lastChild.textContent=timelineLabel(d,a,i)
  b.onclick=()=>{state.completed[a.id]=!state.completed[a.id];save();renderHome();makeBook()}
  q('.mix-list').append(b)
  })

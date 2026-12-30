@@ -272,11 +272,41 @@ document.addEventListener('click',e=>{
 
 function progressData(){const all=DAYS.flatMap(d=>d.acts);const done=all.filter(a=>state.completed[a.id]).length;return{all:all.length,done,pct:all.length?Math.round(done/all.length*100):0}}
 function checklistData(){const ids=Object.entries(CHECKLIST).flatMap(([g,items])=>items.map((_,i)=>`${g}-${i}`));const done=ids.filter(id=>state.checklist[id]).length;return{all:ids.length,done,pct:ids.length?Math.round(done/ids.length*100):0}}
+// Legacy lodging rows store the agreed BRL total in the note and the
+// original conversion in yen. Never rebase a manually revised yen limit.
+function fixedLodgingBrl(row){
+  if(row.name!=='Hospedagem')return null;
+  const match=String(row.note||'').match(/Total do casal\s*:\s*R\$\s*([\d.]+,\d{2})/i);
+  if(!match)return null;
+  const amount=Number(match[1].replaceAll('.','').replace(',','.'));
+  return Math.abs(amount*31.5-Number(row.yen))<0.005?amount:null;
+}
+function budgetYen(row){
+  const fixed=fixedLodgingBrl(row);
+  return fixed===null?Number(row.yen)||0:fixed*state.rate;
+}
+function allocatedYen(){return BUDGET.reduce((sum,row)=>sum+budgetYen(row),0)}
+function pricedActivity(value){
+  return value.replace(/(¥\s*([\d.]+(?:[+-][\d.]+)*))\s*\(R\$\s*[\d.,+-]+\)/g,(_,label,amount)=>{
+    const brl=amount.replace(/[\d.]+/g,y=>Math.round(Number(y.replaceAll('.',''))/state.rate).toLocaleString('pt-BR'));
+    return label+' (R$ '+brl+')';
+  });
+}
+function showRate(settings){
+  const date=settings.rateDate;
+  const dated=settings.rateSource==='ECB'&&/^\d{4}-\d\d-\d\d$/.test(date);
+  const label=dated?'BCE · '+date.split('-').reverse().join('/'):'Sem data confirmada';
+  text('rateAsOf',label+(navigator.onLine?'':' · offline'));
+  for(const id of ['exchangeRate','editBudgetExchangeRate']){
+    const input=document.getElementById(id);
+    if(input){input.value=state.rate;input.readOnly=dated;input.step='any'}
+  }
+}
 function renderPlanning(){
   const checklist=checklistData();
   const flights=Object.values(tripData.flights||{}).filter(f=>Array.isArray(f.route)&&f.route.length>=2).length;
   const targetBrl=Math.max(0,Number(tripData.budgetSettings?.targetBrl)||0);
-  const allocated=BUDGET.reduce((sum,item)=>sum+(Number(item.yen)||0),0);
+  const allocated=allocatedYen();
   const targetYen=targetBrl*state.rate;
   const budgetPct=targetYen?Math.min(100,Math.round(allocated/targetYen*100)):0;
   const itineraryPct=DAYS.length?100:0;
@@ -324,7 +354,7 @@ function renderHome(){window.mixStats?.();
   const tip=document.getElementById('godzukiTip');if(tip)tip.textContent=tripData.meta.godzukiTip;
   document.getElementById('nudgeText').textContent=d.acts.some(a=>/carimbo|stamp|goshuin/i.test(a.t))?'Não esquece do carimbo!':'Tem uma descoberta no caminho!';
   const acts=d.acts.slice(0,d.id===1?4:3),times=homeTimelineTimes(d);
-  document.getElementById('homeTimeline').innerHTML=acts.map((a,i)=>`<div class="timeline-item"><span class="timeline-time">${times[i]||'—'}</span><span class="timeline-icon">${actIcon(a.t)}</span><div class="timeline-copy"><b>${shortAct(a.t)}</b><small>${a.t.length>72?a.t.slice(0,72)+'…':a.t}</small></div><span class="timeline-meta">${d.id===1?(i===3?'✈️ voo':'horário sugerido'):(i===0?'🎧 12 min':i===1?'👟 8 min':'📷 6 min')}</span></div>`).join('');
+  document.getElementById('homeTimeline').innerHTML=acts.map(a=>({...a,t:pricedActivity(a.t)})).map((a,i)=>`<div class="timeline-item"><span class="timeline-time">${times[i]||'—'}</span><span class="timeline-icon">${actIcon(a.t)}</span><div class="timeline-copy"><b>${shortAct(a.t)}</b><small>${a.t.length>72?a.t.slice(0,72)+'…':a.t}</small></div><span class="timeline-meta">${d.id===1?(i===3?'✈️ voo':'horário sugerido'):(i===0?'🎧 12 min':i===1?'👟 8 min':'📷 6 min')}</span></div>`).join('');
   const p=progressData();
   document.getElementById('discoveryCount').textContent=`${Math.min(5,Math.max(0,Math.round(p.pct/20)))}/5`;
   document.getElementById('stampCount').textContent=`${state.collections.stamps}/120`;
@@ -366,7 +396,7 @@ function selectedDayHtml(d){
     <div class="selected-title-block"><span>${d.wd} · ${d.date}　 /　${d.acts.filter(a=>state.completed[a.id]).length} de ${d.acts.length} feitas</span><div><h3>${escapeHtml(cleanTitle(d.title))}</h3><p>${escapeHtml(d.sub)}</p></div></div>
     ${d.feriado?`<div class="selected-tip">${d.feriado}</div>`:''}
     <div class="selected-meta">${d.hotel?`<div><small>HOSPEDAGEM</small><b>${d.hotel}</b></div>`:''}<div><small>TRANSPORTE</small><b>${d.transport}</b></div></div>
-    <div class="selected-acts"><h3 class="rail-title">Linha do dia</h3>${d.acts.map((a,j)=>`<div class="selected-act"><time>${timelineLabel(d,a,j)}</time><input type="checkbox" id="sel-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="sel-${a.id}">${escapeHtml(a.t)}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label><span>${actIcon(a.t)}</span></div>`).join('')}</div>
+    <div class="selected-acts"><h3 class="rail-title">Linha do dia</h3>${d.acts.map((a,j)=>`<div class="selected-act"><time>${timelineLabel(d,a,j)}</time><input type="checkbox" id="sel-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="sel-${a.id}">${escapeHtml(pricedActivity(a.t))}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label><span>${actIcon(a.t)}</span></div>`).join('')}</div>
     <div class="selected-tip"><img src="assets/godzuki-carousel/05-maquinista-do-shinkansen.png?v=gv2" alt="Godzuki"><div><b>Godzuki · Guia local</b><p>${escapeHtml(d.tip||'')}</p></div></div>
   </article>`;
 }
@@ -387,7 +417,7 @@ function renderDays(){
   const list=document.getElementById('daysList');
   const q=state.search.trim().toLowerCase();
   const filtered=DAYS.filter(d=>{const region=state.filter==='all'||d.region===state.filter;const hay=[d.title,d.sub,d.hotel,d.transport,d.tip,...d.acts.map(a=>a.t)].join(' ').toLowerCase();return region&&(!q||hay.includes(q))});
-  list.innerHTML=filtered.map(d=>{const done=d.acts.filter(a=>state.completed[a.id]).length;return `<article class="day-card visual-day-card" data-day="${d.id}"><button class="day-stamp-button" type="button" aria-label="Abrir detalhes do dia ${d.id}"><img class="day-stamp-image" src="${dayImage(d)}" alt="Selo oficial do dia ${d.id}"></button><div class="day-header" role="button" tabindex="0"><div class="day-num"><span><strong>${d.id}</strong><small>${d.wd}</small></span></div><div class="day-title" data-date="${d.date} · ${d.wd}"><h3>${escapeHtml(cleanTitle(d.title))}</h3><p>${escapeHtml(d.sub)}</p><div class="day-meta"><span class="pill">${fmtYen(d.cost)}</span><span class="pill">${done}/${d.acts.length} concluídas</span>${d.feriado?'<span class="pill">Feriado</span>':''}</div></div><div class="chevron">⌄</div></div><div class="day-body">${d.feriado?`<div class="tip">${d.feriado}</div>`:''}<div class="info-row">${d.hotel?`<div class="info-box"><small>HOSPEDAGEM</small><p>${d.hotel}</p></div>`:''}<div class="info-box"><small>TRANSPORTE</small><p>${d.transport}</p></div></div><div class="activities">${d.acts.map(a=>`<div class="activity ${state.completed[a.id]?'done':''}"><input type="checkbox" id="act-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="act-${a.id}">${escapeHtml(a.t)}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label></div>`).join('')}</div><div class="tip">🦖 ${d.tip}</div></div></article>`}).join('')||'<article class="day-card"><div class="day-header">Nenhum resultado.</div></article>';
+  list.innerHTML=filtered.map(d=>{const done=d.acts.filter(a=>state.completed[a.id]).length;return `<article class="day-card visual-day-card" data-day="${d.id}"><button class="day-stamp-button" type="button" aria-label="Abrir detalhes do dia ${d.id}"><img class="day-stamp-image" src="${dayImage(d)}" alt="Selo oficial do dia ${d.id}"></button><div class="day-header" role="button" tabindex="0"><div class="day-num"><span><strong>${d.id}</strong><small>${d.wd}</small></span></div><div class="day-title" data-date="${d.date} · ${d.wd}"><h3>${escapeHtml(cleanTitle(d.title))}</h3><p>${escapeHtml(d.sub)}</p><div class="day-meta"><span class="pill">${fmtYen(d.cost)}</span><span class="pill">${done}/${d.acts.length} concluídas</span>${d.feriado?'<span class="pill">Feriado</span>':''}</div></div><div class="chevron">⌄</div></div><div class="day-body">${d.feriado?`<div class="tip">${d.feriado}</div>`:''}<div class="info-row">${d.hotel?`<div class="info-box"><small>HOSPEDAGEM</small><p>${d.hotel}</p></div>`:''}<div class="info-box"><small>TRANSPORTE</small><p>${d.transport}</p></div></div><div class="activities">${d.acts.map(a=>`<div class="activity ${state.completed[a.id]?'done':''}"><input type="checkbox" id="act-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="act-${a.id}">${escapeHtml(pricedActivity(a.t))}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label></div>`).join('')}</div><div class="tip">🦖 ${d.tip}</div></div></article>`}).join('')||'<article class="day-card"><div class="day-header">Nenhum resultado.</div></article>';
   list.querySelectorAll('.day-header,.day-stamp-button').forEach(h=>h.addEventListener('click',()=>h.closest('.day-card').classList.toggle('open')));
   bindActivityChecks(list);
 }
@@ -410,24 +440,25 @@ function refreshExpenseCategoryOptions(){
   select.innerHTML=BUDGET.map(b=>`<option>${escapeHtml(b.name)}</option>`).join('');
   if([...select.options].some(o=>o.value===current))select.value=current;
 }
+for(const event of ['online','offline'])window.addEventListener(event,()=>showRate(tripData.budgetSettings||{}));
 function renderBudget(){
   const settings=tripData.budgetSettings||{};
   const targetBrl=Math.max(0,Number(settings.targetBrl)||0);
   state.rate=Math.max(1,Number(settings.exchangeRate)||Number(state.rate)||31.5);
   const planned=Math.round(targetBrl*state.rate);
-  const allocated=BUDGET.reduce((s,b)=>s+(Number(b.yen)||0),0);
+  const allocated=allocatedYen();
   const spent=state.expenses.reduce((s,e)=>s+(Number(e.yen)||0),0);
   text('plannedTotal',fmtYen(planned));text('plannedBrl',new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(targetBrl));
   text('allocatedTotal',fmtYen(allocated));text('allocatedBrl',fmtBrl(allocated));
   text('spentTotal',fmtYen(spent));text('spentBrl',fmtBrl(spent));
   text('remainingTotal',fmtYen(planned-spent));text('remainingBrl',fmtBrl(planned-spent));
-  const rateInput=document.getElementById('exchangeRate');if(rateInput)rateInput.value=state.rate;
-  const difference=planned-allocated;
+  showRate(settings);
+  const difference=Math.round(planned-allocated);
   const status=document.getElementById('allocationStatus');
-  if(status){status.className=`allocation-status ${difference===0?'balanced':difference<0?'over':'under'}`;status.innerHTML=difference===0?'<b>✓ Orçamento totalmente distribuído</b><span>A soma das categorias corresponde ao valor total planejado.</span>':difference>0?`<b>${fmtYen(difference)} ainda não distribuídos</b><span>Edite as categorias no Modo Planejamento quando decidir como usar esse valor.</span>`:`<b>${fmtYen(Math.abs(difference))} acima do orçamento total</b><span>Reduza alguma categoria ou aumente o valor total planejado.</span>`;}
+  if(status){status.className=`allocation-status ${difference===0?'balanced':difference<0?'over':'under'}`;status.innerHTML=difference===0?'<b>✓ Orçamento totalmente distribuído</b><span>A soma das categorias corresponde ao valor total planejado.</span>':difference>0?`<b>${fmtYen(difference)} ainda não distribuídos</b><span>Edite as categorias no Modo Planejamento quando decidir como usar esse valor.</span>`:`<b>${fmtYen(Math.abs(difference))} acima do orçamento total · ${fmtBrl(Math.abs(difference))}</b><span>Reduza alguma categoria ou aumente o valor total planejado.</span>`;}
   const bars=document.getElementById('budgetBars');
   const palette=['#668cf5','#f07d58','#5db8a3','#e9bb52','#b099d5','#9dba64'];
-  if(bars)bars.innerHTML='<div class="splitbar" role="img" aria-label="Distribuição do orçamento por categoria">'+BUDGET.map((b,i)=>Number(b.yen)>0?`<i style="--cat:${palette[i%palette.length]};flex:${Number(b.yen)}" title="${escapeHtml(b.name)}"></i>`:'').join('')+'</div>'+BUDGET.map((b,i)=>{const limit=Math.max(0,Number(b.yen)||0);const cat=state.expenses.filter(e=>e.category===b.name).reduce((s,e)=>s+(Number(e.yen)||0),0);const pct=limit?Math.min(100,Math.round(cat/limit*100)):0;return `<div class="budget-item" style="--cat:${palette[i%palette.length]}"><div class="budget-item-head"><div><strong>${escapeHtml(b.name)}</strong><br><small>${escapeHtml(b.note||'')}</small></div><div><strong>${fmtYen(cat)} / ${fmtYen(limit)}</strong><br><small>${pct}% usado</small></div></div><div class="bar"><i style="width:${pct}%;background:${escapeHtml(b.color||'#dc2d22')}"></i></div></div>`}).join('');
+  if(bars)bars.innerHTML='<div class="splitbar" role="img" aria-label="Distribuição do orçamento por categoria">'+BUDGET.map((b,i)=>budgetYen(b)>0?`<i style="--cat:${palette[i%palette.length]};flex:${budgetYen(b)}" title="${escapeHtml(b.name)}"></i>`:'').join('')+'</div>'+BUDGET.map((b,i)=>{const limit=Math.max(0,budgetYen(b)||0);const cat=state.expenses.filter(e=>e.category===b.name).reduce((s,e)=>s+(Number(e.yen)||0),0);const pct=limit?Math.min(100,Math.round(cat/limit*100)):0;return `<div class="budget-item" style="--cat:${palette[i%palette.length]}"><div class="budget-item-head"><div><strong>${escapeHtml(b.name)}</strong><br><small>${escapeHtml(b.note||'')}</small></div><div><strong>${fmtYen(cat)} / ${fmtYen(limit)}</strong><br><small>${fmtBrl(limit)} · ${pct}% usado</small></div></div><div class="bar"><i style="width:${pct}%;background:${escapeHtml(b.color||'#dc2d22')}"></i></div></div>`}).join('');
   const list=document.getElementById('expensesList');
   if(list)list.innerHTML=state.expenses.length?state.expenses.slice().reverse().map(e=>`<div class="expense-row"><div><p><strong>${escapeHtml(e.desc)}</strong></p><small>${escapeHtml(e.category)} · ${new Date(e.date).toLocaleDateString('pt-BR')}</small></div><strong>${fmtYen(e.yen)}</strong><button class="delete-btn" data-expense="${escapeHtml(e.id)}" aria-label="Excluir">×</button></div>`).join(''):'<div class="expense-row"><span>Nenhum gasto registrado ainda.</span></div>';
   document.querySelectorAll('[data-expense]').forEach(b=>b.addEventListener('click',()=>{state.expenses=state.expenses.filter(e=>e.id!==b.dataset.expense);save();renderBudget();renderPlanning()}));
@@ -517,7 +548,7 @@ function renderBudgetEditor(){
   if(target&&document.activeElement!==target)target.value=Math.max(0,Number(settings.targetBrl)||0);
   if(rate&&document.activeElement!==rate)rate.value=Math.max(1,Number(settings.exchangeRate)||31.5);
   const list=document.getElementById('editorBudgetList');
-  if(list)list.innerHTML=BUDGET.map((item,index)=>`<article class="budget-editor-row" data-budget-index="${index}"><label class="budget-icon-field">Ícone<input data-budget-field="icon" maxlength="4" value="${escapeHtml(item.icon||'¥')}"></label><label>Categoria<input data-budget-field="name" value="${escapeHtml(item.name||'Nova categoria')}"></label><label>Valor em ¥<input data-budget-field="yen" min="0" step="1000" type="number" value="${Number(item.yen)||0}"></label><label class="budget-color-field">Cor<input data-budget-field="color" type="color" value="${/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#dc2d22'}"></label><label class="budget-note-field">Observação<input data-budget-field="note" value="${escapeHtml(item.note||'')}"></label><button class="danger-outline-btn budget-remove-btn" data-remove-budget="${index}" type="button" aria-label="Excluir categoria">Excluir</button></article>`).join('');
+  if(list)list.innerHTML=BUDGET.map((item,index)=>`<article class="budget-editor-row" data-budget-index="${index}"><label class="budget-icon-field">Ícone<input data-budget-field="icon" maxlength="4" value="${escapeHtml(item.icon||'¥')}"></label><label>Categoria<input data-budget-field="name" value="${escapeHtml(item.name||'Nova categoria')}"></label><label>${fixedLodgingBrl(item)!==null?"Equivalente em ¥ (editar fixa em ¥)":"Valor em ¥"}<input data-budget-field="yen" min="0" step="any" type="number" value="${Math.round(budgetYen(item)*100)/100}" data-original-yen="${Number(item.yen)||0}"></label><label class="budget-color-field">Cor<input data-budget-field="color" type="color" value="${/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#dc2d22'}"></label><label class="budget-note-field">Observação<input data-budget-field="note" value="${escapeHtml(item.note||'')}"></label><button class="danger-outline-btn budget-remove-btn" data-remove-budget="${index}" type="button" aria-label="Excluir categoria">Excluir</button></article>`).join('');
   list?.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{captureBudgetRows();markEditorDirty();renderEditorBudgetSummary()}));
   list?.querySelectorAll('[data-remove-budget]').forEach(button=>button.addEventListener('click',()=>{if(BUDGET.length<=1)return;captureBudgetRows();BUDGET.splice(Number(button.dataset.removeBudget),1);tripData.budget=BUDGET;renderBudgetEditor();markEditorDirty()}));
   renderEditorBudgetSummary();
@@ -525,20 +556,20 @@ function renderBudgetEditor(){
 function captureBudgetRows(){
   const rows=[...document.querySelectorAll('[data-budget-index]')];
   if(!rows.length)return;
-  BUDGET=rows.map((row,index)=>{const get=field=>row.querySelector(`[data-budget-field="${field}"]`)?.value??'';return {name:get('name').trim()||`Categoria ${index+1}`,yen:Math.max(0,Number(get('yen'))||0),color:get('color')||'#dc2d22',icon:get('icon').trim()||'¥',note:get('note').trim()};});
+  BUDGET=rows.map((row,index)=>{const get=field=>row.querySelector(`[data-budget-field="${field}"]`)?.value??'';return {name:get('name').trim()||`Categoria ${index+1}`,yen:get('yen')===row.querySelector('[data-budget-field=yen]').defaultValue?Number(row.querySelector('[data-budget-field=yen]').dataset.originalYen):Math.max(0,Number(get('yen'))||0),color:get('color')||'#dc2d22',icon:get('icon').trim()||'¥',note:get('note').trim()};});
   tripData.budget=BUDGET;
 }
 function captureBudgetSettings(){
   const target=Math.max(0,Number(document.getElementById('editBudgetTargetBrl')?.value)||0);
   const rate=Math.max(1,Number(document.getElementById('editBudgetExchangeRate')?.value)||31.5);
-  tripData.budgetSettings={targetBrl:target,exchangeRate:rate};
+  tripData.budgetSettings={...tripData.budgetSettings,targetBrl:target,exchangeRate:rate};
   state.rate=rate;
   captureBudgetRows();
 }
 function renderEditorBudgetSummary(){
   const target=Math.max(0,Number(document.getElementById('editBudgetTargetBrl')?.value)||Number(tripData.budgetSettings?.targetBrl)||0);
   const rate=Math.max(1,Number(document.getElementById('editBudgetExchangeRate')?.value)||Number(tripData.budgetSettings?.exchangeRate)||31.5);
-  const allocated=BUDGET.reduce((sum,item)=>sum+(Number(item.yen)||0),0);
+  const allocated=allocatedYen();
   const targetYen=Math.round(target*rate);
   text('editBudgetTargetYen',fmtYen(targetYen));
   const diff=targetYen-allocated;
