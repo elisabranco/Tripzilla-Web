@@ -19,7 +19,9 @@
  let jump=null
  function updateStops(){
  const places=art25.stops[refs.indexOf(currentDay()?.date)]||[]
- if(selectStop.dataset.date===currentDay()?.date&&selectStop.options.length===places.length)return
+ const signature=JSON.stringify(places)
+ if(selectStop.dataset.date===currentDay()?.date&&selectStop.dataset.stops===signature)return
+ selectStop.dataset.stops=signature
  selectStop.dataset.date=currentDay()?.date||''
  selectStop.replaceChildren(...places.map((p,i)=>new Option(p.name,i)))
  document.getElementById('nearStop').hidden=!places.length

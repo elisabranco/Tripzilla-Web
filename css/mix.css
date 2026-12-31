@@ -299,3 +299,12 @@ html.signed25 {
  }
 }
 }
+
+@layer field {
+ html.signed25 .flight-detail-row.twoLegs,html.signed25 #dailyAudit:not([hidden]) {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;text-align:left!important}
+ html.signed25 .flight-detail-row.twoLegs>* {grid-area:auto!important;width:auto!important;white-space:normal!important;text-align:left!important;overflow-wrap:anywhere;display:block!important;font:bold 15px/1.45 Arial!important}
+ html.signed25 .twoLegs .flight-times {color:var(--mg)!important;font:700 12px/1.5 monospace!important}
+ #dailyAudit {border-left:4px solid var(--violet);padding:8px 14px;margin:14px 0;font-variant-numeric:tabular-nums}
+ #dailyAudit small {font-size:13px;color:var(--ms)}
+ html.signed25 .flight-card .flight-route {flex-wrap:wrap;white-space:normal!important;font-size:16px!important;line-height:1.5}
+}

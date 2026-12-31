@@ -172,7 +172,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 #pwDialog{width:min(90vw,370px);background:#fff8eb;color:#242421;border:0;border-radius:20px;padding:24px}
 #pwDialog::backdrop{background:#101010aa}
 
-</style><link rel="stylesheet" href="css/journal.css?v=m1"><link rel="stylesheet" href="css/mix.css?v=o5"></head>
+</style><link rel="stylesheet" href="css/journal.css?v=m1"><link rel="stylesheet" href="css/mix.css?v=o6"></head>
 <body>
 <div class="desktop-layout">
 <aside aria-label="Navegação lateral" class="desktop-sidebar" id="mobileNavigation">
@@ -635,7 +635,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 <div><dt>Saída</dt><dd>—</dd></div>
 <div><dt>Chegada</dt><dd>—</dd></div>
 <div><dt>Companhia</dt><dd>—</dd></div>
-<div><dt>Trecho final</dt><dd>—</dd></div>
+<div><dt>Voos</dt><dd>—</dd></div>
 <div><dt>Duração estimada</dt><dd>—</dd></div>
 <div><dt>Reserva</dt><dd>—</dd></div>
 </dl>
@@ -670,7 +670,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 </div>
 <div class="allocation-status" id="allocationStatus"></div>
 <label class="rate-field">Câmbio · ¥ por R$ 1 <span id="rateAsOf"></span><input id="exchangeRate" min="1" step="0.001" type="number" value="31.5"/></label>
-<div class="budget-bars" id="budgetBars"></div>
+<div id="dailyAudit"></div><div class="budget-bars" id="budgetBars"></div>
 <form class="expense-form" id="expenseForm">
 <input id="expenseDesc" placeholder="Descrição do gasto" required=""/>
 <select id="expenseCategory"></select>
@@ -790,7 +790,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 <label>Data<input id="editDayDate" placeholder="02/02" type="text"/></label>
 <label>Dia da semana<input id="editDayWeekday" placeholder="Ter" type="text"/></label>
 <label>Região<select id="editDayRegion"><option value="tokyo">Tóquio</option><option value="mountains">Fuji e Nagano</option><option value="kansai">Kansai</option><option value="other">Outra</option></select></label>
-<label>Custo estimado em ¥<input id="editDayCost" min="0" type="number"/></label>
+<label>Custo do casal em ¥<input id="editDayCost" min="0" type="number"/></label>
 <label>Feriado / observação<input id="editDayHoliday" type="text"/></label>
 <label class="editor-span-3">Título<input id="editDayTitle" maxlength="120" required type="text"/></label>
 <label class="editor-span-3">Subtítulo<input id="editDaySub" type="text"/></label>
@@ -850,5 +850,5 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 
 <div class="connection-status hidden" id="connectionStatus" role="status">Você está offline. O roteiro salvo continua disponível.</div>
 <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true"><span class="app-toast-icon">✓</span><div><b id="appToastTitle">Tudo certo</b><small id="appToastText"></small></div></div>
-<script src="data/default-data.js?v=2.0.0-beta6"></script><script src="config.js?v=2.0.0-beta6"></script><script src="js/art25.js?v=o1"></script><script src="js/app.js?v=o5"></script><script src="js/supabase-2.121.0.js"></script><script src="js/offline.js?v=o1"></script><script src="js/backend-beta.js?v=o5"></script><script src="js/editorial.js?v=m1"></script><script src="js/edition25.js?v=o5"></script></body>
+<script src="data/default-data.js?v=2.0.0-beta6"></script><script src="config.js?v=2.0.0-beta6"></script><script src="js/art25.js?v=o1"></script><script src="js/app.js?v=o6"></script><script src="js/supabase-2.121.0.js"></script><script src="js/offline.js?v=o1"></script><script src="js/backend-beta.js?v=o6"></script><script src="js/editorial.js?v=m1"></script><script src="js/edition25.js?v=o6"></script></body>
 </html>

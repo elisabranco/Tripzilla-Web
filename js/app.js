@@ -33,7 +33,7 @@ function ensureTripDataDefaults(data){
   // Preserve checklist keys on older offline copies.
   for(const items of Object.values(next.checklist)){
     if(!Array.isArray(items))continue;
-    const i=items.indexOf('Reservar USJ e TeamLab');
+    const i=items.findIndex(label=>/^Reservar USJ e team\s*lab$/i.test(label));
     if(i>=0)items[i]='Reservar Universal Studios Japan (18/02)';
   }
   return next;
@@ -350,7 +350,7 @@ function homeTimelineTimes(day){
     const dep=tripData.flights?.outbound?.times?.[0]||'09:00';
     return [minutesToClock(dep,-240),minutesToClock(dep,-180),minutesToClock(dep,-120),dep];
   }
-  return (day?.acts||[]).map((_,i)=>['08:30','10:10','11:20','14:00'][i]||'—');
+  return (day?.acts||[]).map((act,i)=>timelineLabel(day,act,i));
 }
 function homeRegionName(day){return day?.region==='kansai'?'Kansai':day?.region==='mountains'?'Fuji e Nagano':day?.region==='other'?'Brasil':'Tóquio'}
 function renderHome(){window.mixStats?.();
@@ -360,7 +360,7 @@ function renderHome(){window.mixStats?.();
   const tip=document.getElementById('godzukiTip');if(tip)tip.textContent=tripData.meta.godzukiTip;
   document.getElementById('nudgeText').textContent=d.acts.some(a=>/carimbo|stamp|goshuin/i.test(a.t))?'Não esquece do carimbo!':'Tem uma descoberta no caminho!';
   const acts=d.acts.slice(0,d.id===1?4:3),times=homeTimelineTimes(d);
-  document.getElementById('homeTimeline').innerHTML=acts.map(a=>({...a,t:pricedActivity(a.t)})).map((a,i)=>`<div class="timeline-item"><span class="timeline-time">${times[i]||'—'}</span><span class="timeline-icon">${actIcon(a.t)}</span><div class="timeline-copy"><b>${escapeHtml(a.t)}</b></div><span class="timeline-meta">${d.id===1?(i===3?'✈️ voo':'horário sugerido'):(i===0?'🎧 12 min':i===1?'👟 8 min':'📷 6 min')}</span></div>`).join('');
+  document.getElementById('homeTimeline').innerHTML=acts.map(a=>({...a,t:pricedActivity(a.t)})).map((a,i)=>`<div class="timeline-item"><span class="timeline-time">${times[i]||'—'}</span><span class="timeline-icon">${actIcon(a.t)}</span><div class="timeline-copy"><b>${escapeHtml(a.t)}</b></div><span class="timeline-meta">${d.id===1&&i<3?'horário sugerido':times[i]==='—'?'na sequência':'horário local'}</span></div>`).join('');
   const p=progressData();
   document.getElementById('discoveryCount').textContent=`${Math.min(5,Math.max(0,Math.round(p.pct/20)))}/5`;
   text('homeDays',DAYS.length);
@@ -394,16 +394,17 @@ function renderDayPicker(){
 }
 
 function timelineLabel(d,a,j){
- const clock=a.t.match(/(?:entrada|início) (?:das |às )?(\d{1,2})h(\d{2})?/i);if(clock)return clock[1].padStart(2,'0')+':'+(clock[2]||'00')
- const hour=a.t.match(/(?:às? |^)([0-2]?\d)h([0-5]\d)?\b/i)
- return hour?hour[1].padStart(2,'0')+':'+(hour[2]||'00'):'—'
+ const clock=a.t.match(/(?:^|às? |entrada (?:confirmada )?das |cedo )(\d{1,2})(?:h|:)([0-5]\d)?\b/i);
+ if(clock&&Number(clock[1])<24)return clock[1].padStart(2,'0')+':'+(clock[2]||'00');
+ if(d.id===1)return homeTimelineTimes(d)[j]||'—';
+ return '—';
 }
 function selectedDayHtml(d){
   return `<article class="selected-card">
     <div class="ticket-art" data-no="${d.id}"><img class="selected-stamp-image" src="${dayImage(d)}" alt="Selo oficial do dia ${d.id}"></div>
     <div class="selected-title-block"><span>${d.wd} · ${d.date}　 /　${d.acts.filter(a=>state.completed[a.id]).length} de ${d.acts.length} feitas</span><div><h3>${escapeHtml(cleanTitle(d.title))}</h3><p>${escapeHtml(d.sub)}</p></div></div>
     ${d.feriado?`<div class="selected-tip">${d.feriado}</div>`:''}
-    <div class="selected-meta">${d.hotel?`<div><small>HOSPEDAGEM</small><b>${d.hotel}</b></div>`:''}<div><small>TRANSPORTE</small><b>${d.transport}</b></div></div>
+    <div class="selected-meta"><div><small>PREVISÃO DO CASAL</small><b>${fmtYen(d.cost)}</b></div>${d.hotel?`<div><small>HOSPEDAGEM</small><b>${d.hotel}</b></div>`:''}<div><small>TRANSPORTE</small><b>${d.transport}</b></div></div>
     <div class="selected-acts"><h3 class="rail-title">Linha do dia</h3>${d.acts.map((a,j)=>`<div class="selected-act"><time>${timelineLabel(d,a,j)}</time><input type="checkbox" id="sel-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="sel-${a.id}">${escapeHtml(pricedActivity(a.t))}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label><span>${actIcon(a.t)}</span></div>`).join('')}</div>
     <div class="selected-tip"><img src="assets/godzuki-carousel/05-maquinista-do-shinkansen.png?v=gv2" alt="Godzuki"><div><b>Godzuki · Guia local</b><p>${escapeHtml(d.tip||'')}</p></div></div>
   </article>`;
@@ -464,6 +465,45 @@ function renderBudget(){
   const difference=Math.round(planned-allocated);
   const status=document.getElementById('allocationStatus');
   if(status){status.className=`allocation-status ${difference===0?'balanced':difference<0?'over':'under'}`;status.innerHTML=difference===0?'<b>✓ Orçamento totalmente distribuído</b><span>A soma das categorias corresponde ao valor total planejado.</span>':difference>0?`<b>${fmtYen(difference)} ainda não distribuídos</b><span>Edite as categorias no Modo Planejamento quando decidir como usar esse valor.</span>`:`<b>${fmtYen(Math.abs(difference))} acima do orçamento total · ${fmtBrl(Math.abs(difference))}</b><span>Reduza alguma categoria ou aumente o valor total planejado.</span>`;}
+  const daily=DAYS.reduce((sum,d)=>sum+(Number(d.cost)||0),0);
+  const funds=BUDGET.filter(x=>['Transportes','Passeios','Alimentação'].includes(x.name));
+  const subtotal=funds.reduce((sum,x)=>sum+budgetYen(x),0);
+  const audit=document.getElementById('dailyAudit');
+  audit.hidden=funds.length!==3;
+  const delta=Math.round(subtotal-daily);
+  audit.innerHTML='<b>Roteiro do casal · '+fmtYen(daily)+'</b><span>Transporte, alimentação e passeios · '+fmtYen(subtotal)+'</span><small>'+(delta?fmtYen(Math.abs(delta))+(delta>0?' ainda sem dia definido.':' acima das três categorias.'):'Todos os dias conciliados.')+' Hospedagem e compras ficam à parte.</small>';
+  const shopping=BUDGET.find(x=>x.name==='Compras');
+  const fares=DAYS.map(d=>Number((d.transport?.match(/¥([\d.]+) casal/i)?.[1]||'0').replaceAll('.','')));
+  const short=DAYS.filter((d,i)=>fares[i]>Number(d.cost));
+  if(short.length){
+    const warn=document.createElement('strong');
+    warn.textContent='Transporte acima do limite em '+short.map(d=>d.date).join(', ');
+    audit.append(warn);
+  }
+  function offer(label,apply){
+    const button=document.createElement('button');
+    button.className='primary-btn';button.type='button';button.textContent=label;
+    button.onclick=()=>{
+      if(document.querySelector('#editorSaveState.unsaved'))return showToast('Salve as alterações no editor primeiro.');
+      if(!confirm(label+' para os dois viajantes?'))return;
+      apply();tripData.days=DAYS;tripData.budget=BUDGET;persistTripData();renderAll();
+    };
+    audit.append(button);
+  }
+  if(difference<0&&shopping&&Number(shopping.yen)+difference>=0){
+    const revised=Number(shopping.yen)+difference;
+    offer('Ajustar compras para '+fmtYen(revised),()=>shopping.yen=revised);
+  }
+  const fund=name=>Number(funds.find(x=>x.name===name)?.yen);
+  if((delta||short.length)&&DAYS.length===25&&tripData.meta.startDate==='2027-02-01'&&
+     fund('Transportes')===fares.reduce((x,y)=>x+y,0)&&fund('Alimentação')===210000&&fund('Passeios')===145000){
+    const visits=[0,0,10000,4000,6000,11000,10000,3000,5000,2000,3000,5000,4000,7000,12000,6500,6000,29500,5000,2000,2000,6000,3000,3000,0];
+    const plan=DAYS.map((d,i)=>fares[i]+(i===0?0:i===1?3000:9000)+visits[i]);
+    const details=document.createElement('details');
+    details.innerHTML='<summary>Proposta por dia · transporte + alimentação + passeios</summary>'+plan.map((value,i)=>'<p>'+escapeHtml(DAYS[i].date)+' · '+fmtYen(fares[i])+' + '+fmtYen(value-fares[i]-visits[i])+' + '+fmtYen(visits[i])+' = <b>'+fmtYen(value)+'</b></p>').join('');
+    audit.append(details);
+    offer('Distribuir '+fmtYen(subtotal)+' pelos 25 dias',()=>DAYS.forEach((d,i)=>d.cost=plan[i]));
+  }
   const bars=document.getElementById('budgetBars');
   const palette=['#9873ed','#ff894b','#54ae79','#ffc855','#bb9aff','#9dba64'];
   if(bars)bars.innerHTML='<div class="splitbar" role="img" aria-label="Distribuição do orçamento por categoria">'+BUDGET.map((b,i)=>budgetYen(b)>0?`<i style="--cat:${palette[i%palette.length]};flex:${budgetYen(b)}" title="${escapeHtml(b.name)}"></i>`:'').join('')+'</div>'+BUDGET.map((b,i)=>{const limit=Math.max(0,budgetYen(b)||0);const cat=state.expenses.filter(e=>e.category===b.name).reduce((s,e)=>s+(Number(e.yen)||0),0);const pct=limit?Math.min(100,Math.round(cat/limit*100)):0;return `<div class="budget-item" style="--cat:${palette[i%palette.length]}"><div class="budget-item-head"><div><strong>${escapeHtml(b.name)}</strong><br><small>${escapeHtml(b.note||'')}</small></div><div><strong>${fmtYen(cat)} / ${fmtYen(limit)}</strong><br><small>${fmtBrl(limit)} · ${pct}% usado</small></div></div><div class="bar"><i style="width:${pct}%;background:${escapeHtml(b.color||'#dc2d22')}"></i></div></div>`}).join('');
@@ -546,8 +586,19 @@ function renderDataDrivenChrome(){
   document.querySelectorAll('.traveler-profile small').forEach(el=>el.textContent=`${m.title} · v1.9.25`);
 }
 function escapeHtml(value){return String(value??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}
-function renderFlightSummaryRow(row,f){if(!row||!f)return;const label=row.querySelector('.flight-label small');if(label)label.textContent=`${f.label} · ${f.dateLabel}`;const route=row.querySelector('.flight-route-large');if(route)route.innerHTML=f.route.map((x,i)=>`${i?'<i>→</i>':''}<b>${escapeHtml(x)}</b>`).join('');const times=row.querySelector('.flight-times');if(times)times.innerHTML=f.times.map(x=>`<span>${escapeHtml(x)}</span>`).join('');const code=row.querySelector('.flight-code');if(code)code.innerHTML=`<b>${escapeHtml(f.code)}</b><small>${escapeHtml(f.airline)}</small>`}
-function renderFlightCard(card,f){if(!card||!f)return;const h=card.querySelector('h3');if(h)h.textContent=f.title;const route=card.querySelector('.flight-route');if(route)route.innerHTML=f.route.map((x,i)=>`${i?'<i>→</i>':''}<b>${escapeHtml(x)}</b>`).join('');const dd=card.querySelectorAll('dd');const vals=[f.departure,f.arrival,f.airline,f.code,f.duration,f.reservation||'—'];dd.forEach((el,i)=>{if(vals[i]!=null)el.textContent=vals[i]})}
+function renderFlightSummaryRow(row,f){if(!row||!f)return;const label=row.querySelector('.flight-label small');
+ const connection=f.times?.[1]?.split(' → ');
+ row.classList.toggle('twoLegs',connection?.length===2);
+ if(connection?.length===2&&f.route.length===3){
+   const [first,last]=f.code.split(' + ');
+   row.querySelector('.flight-label').innerHTML='<small>'+escapeHtml(f.label+' · '+f.dateLabel)+'</small>';
+   row.querySelector('.flight-route-large').textContent=first+' · '+f.route[0]+' '+f.times[0]+' → '+f.route[1]+' '+connection[0];
+   row.querySelector('.flight-times').textContent=f.duration;
+   row.querySelector('.flight-code').textContent=(last||'')+' · '+f.route[1]+' '+connection[1]+' → '+f.route[2]+' '+f.times[2];
+   return;
+ }
+ if(label)label.textContent=`${f.label} · ${f.dateLabel}`;const route=row.querySelector('.flight-route-large');if(route)route.innerHTML=f.route.map((x,i)=>`${i?'<i>→</i>':''}<b>${escapeHtml(x)}</b>`).join('');const times=row.querySelector('.flight-times');if(times)times.innerHTML=f.times.map(x=>`<span>${escapeHtml(x)}</span>`).join('');const code=row.querySelector('.flight-code');if(code)code.innerHTML=`<b>${escapeHtml(f.code)}</b><small>${escapeHtml(f.airline)}</small>`}
+function renderFlightCard(card,f){if(!card||!f)return;const h=card.querySelector('h3');if(h)h.textContent=f.title;const route=card.querySelector('.flight-route');if(route&&f.times?.[1]?.includes(' → '))route.textContent=f.route.map((place,i)=>place+' '+f.times[i]).join(' → ');else if(route)route.innerHTML=f.route.map((x,i)=>`${i?'<i>→</i>':''}<b>${escapeHtml(x)}</b>`).join('');const dd=card.querySelectorAll('dd');const vals=[f.departure,f.arrival,f.airline,f.code,f.duration,f.reservation||'—'];dd.forEach((el,i)=>{if(vals[i]!=null)el.textContent=vals[i]})}
 
 function renderBudgetEditor(){
   const settings=tripData.budgetSettings||{};
@@ -557,7 +608,7 @@ function renderBudgetEditor(){
   if(rate&&document.activeElement!==rate)rate.value=Math.max(1,Number(settings.exchangeRate)||31.5);
   const list=document.getElementById('editorBudgetList');
   if(list)list.innerHTML=BUDGET.map((item,index)=>`<article class="budget-editor-row" data-budget-index="${index}"><label class="budget-icon-field">Ícone<input data-budget-field="icon" maxlength="4" value="${escapeHtml(item.icon||'¥')}"></label><label>Categoria<input data-budget-field="name" value="${escapeHtml(item.name||'Nova categoria')}"></label><label>${fixedLodgingBrl(item)!==null?"Equivalente em ¥ (editar fixa em ¥)":"Valor em ¥"}<input data-budget-field="yen" min="0" step="any" type="number" value="${Math.round(budgetYen(item)*100)/100}" data-original-yen="${Number(item.yen)||0}"></label><label class="budget-color-field">Cor<input data-budget-field="color" type="color" value="${/^#[0-9a-f]{6}$/i.test(item.color||'')?item.color:'#dc2d22'}"></label><label class="budget-note-field">Observação<textarea rows="2" data-budget-field="note">${escapeHtml(item.note||'')}</textarea></label><button class="danger-outline-btn budget-remove-btn" data-remove-budget="${index}" type="button" aria-label="Excluir categoria">Excluir</button></article>`).join('');
-  list?.querySelectorAll('input').forEach(input=>input.addEventListener('input',()=>{captureBudgetRows();markEditorDirty();renderEditorBudgetSummary()}));
+  list?.querySelectorAll('input,textarea').forEach(input=>input.addEventListener('input',()=>{captureBudgetRows();markEditorDirty();renderEditorBudgetSummary()}));
   list?.querySelectorAll('[data-remove-budget]').forEach(button=>button.addEventListener('click',()=>{if(BUDGET.length<=1)return;captureBudgetRows();BUDGET.splice(Number(button.dataset.removeBudget),1);tripData.budget=BUDGET;renderBudgetEditor();markEditorDirty()}));
   renderEditorBudgetSummary();
 }
