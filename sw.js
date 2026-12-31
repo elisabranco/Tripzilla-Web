@@ -1,4 +1,4 @@
-const CACHE='tripzilla-o10';
+const CACHE='tripzilla-o11';
 const APP_SHELL=['./js/supabase-2.121.0.js','./js/offline.js?v=o1','./css/mix.css?v=o6','./css/journal.css?v=m1','./css/fuji.svg','./js/art25.js?v=o1','./js/edition25.js?v=o9','./css/editorial.css?v=noite1','./js/editorial.js?v=m1',
   './','./index.html','./manifest.webmanifest?v=m1','./css/styles.css?v=2.0.0-beta6','./css/mobile-fix.css?v=2.0.0-beta6','./js/app.js?v=o9','./js/backend-beta.js?v=o10','./data/default-data.js?v=2.0.0-beta6','./config.js?v=2.0.0-beta6',
   './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png?v=gv2','./assets/icon-192.png?v=gv2','./assets/icon-512.png?v=gv2',
