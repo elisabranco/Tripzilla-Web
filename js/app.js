@@ -346,6 +346,7 @@ function minutesToClock(base,offset){
   return `${String(Math.floor(total/60)).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
 }
 function homeTimelineTimes(day){
+  if(Number(day?.id)===1&&day.acts.every(a=>/^\d\d:\d\d/.test(a.t)))return day.acts.map(a=>a.t.slice(0,5));
   if(Number(day?.id)===1){
     const dep=tripData.flights?.outbound?.times?.[0]||'09:00';
     return [minutesToClock(dep,-240),minutesToClock(dep,-180),minutesToClock(dep,-120),dep];
@@ -359,8 +360,8 @@ function renderHome(){window.mixStats?.();
   document.getElementById('heroCity').textContent=homeRegionName(d);
   const tip=document.getElementById('godzukiTip');if(tip)tip.textContent=tripData.meta.godzukiTip;
   document.getElementById('nudgeText').textContent=d.acts.some(a=>/carimbo|stamp|goshuin/i.test(a.t))?'Não esquece do carimbo!':'Tem uma descoberta no caminho!';
-  const acts=d.acts.slice(0,d.id===1?4:3),times=homeTimelineTimes(d);
-  document.getElementById('homeTimeline').innerHTML=acts.map(a=>({...a,t:pricedActivity(a.t)})).map((a,i)=>`<div class="timeline-item"><span class="timeline-time">${times[i]||'—'}</span><span class="timeline-icon">${actIcon(a.t)}</span><div class="timeline-copy"><b>${escapeHtml(a.t)}</b>${a.opt?'<span class="optional">OPCIONAL</span>':''}</div><span class="timeline-meta">${d.id===1&&i<3?'horário sugerido':times[i]==='—'?'na sequência':'horário local'}</span></div>`).join('');
+  const acts=d.acts.slice(0,d.id===1?5:3),times=homeTimelineTimes(d);
+  document.getElementById('homeTimeline').innerHTML=acts.map(a=>({...a,t:pricedActivity(a.t)})).map((a,i)=>`<div class="timeline-item"><span class="timeline-time">${times[i]||'—'}</span><span class="timeline-icon">${actIcon(a.t)}</span><div class="timeline-copy"><b>${escapeHtml(activityBody(a.t))}</b>${a.opt?'<span class="optional">OPCIONAL</span>':''}</div><span class="timeline-meta">${times[i]==='—'?'na sequência':scheduleNote(a)}</span></div>`).join('');
   const p=progressData();
   document.getElementById('discoveryCount').textContent=`${Math.min(5,Math.max(0,Math.round(p.pct/20)))}/5`;
   text('homeDays',DAYS.length);
@@ -393,6 +394,12 @@ function renderDayPicker(){
   const active=picker.querySelector('.active');if(active)picker.scrollLeft=active.offsetLeft-picker.offsetLeft-picker.clientWidth/2+active.clientWidth/2;
 }
 
+function activityBody(title){
+  return title.replace(/^\d{2}:\d{2}(?:[–-]\d{2}:\d{2})?\s+/,'');
+}
+function scheduleNote(a){
+  return /(?:partida confirmada|pouso confirmado|entrada no museu nintendo|voo TK199)/i.test(a.t)?'horário confirmado':'horário sugerido';
+}
 function timelineLabel(d,a,j){
  const range=a.t.match(/^(\d{2}:\d{2})[–-](\d{2}:\d{2})/);
  if(range)return range[1]+'–'+range[2];
@@ -407,7 +414,7 @@ function selectedDayHtml(d){
     <div class="selected-title-block"><span>${d.wd} · ${d.date}　 /　${d.acts.filter(a=>state.completed[a.id]).length} de ${d.acts.length} feitas</span><div><h3>${escapeHtml(cleanTitle(d.title))}</h3><p>${escapeHtml(d.sub)}</p></div></div>
     ${d.feriado?`<div class="selected-tip">${d.feriado}</div>`:''}
     <div class="selected-meta"><div><small>PREVISÃO DO CASAL</small><b>${fmtYen(d.cost)}</b></div>${d.hotel?`<div><small>HOSPEDAGEM</small><b>${d.hotel}</b></div>`:''}<div><small>TRANSPORTE</small><b>${d.transport}</b></div></div>
-    <div class="selected-acts"><h3 class="rail-title">Linha do dia</h3>${d.acts.map((a,j)=>`<div class="selected-act"><time>${timelineLabel(d,a,j)}</time><input type="checkbox" id="sel-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="sel-${a.id}">${escapeHtml(pricedActivity(a.t))}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label><span>${actIcon(a.t)}</span></div>`).join('')}</div>
+    <div class="selected-acts"><h3 class="rail-title">Linha do dia</h3><p class="schedule-note">Horários locais sugeridos. Para embarques e ingressos, vale o horário da reserva.</p>${d.acts.map((a,j)=>`<div class="selected-act"><time>${timelineLabel(d,a,j)}</time><input type="checkbox" id="sel-${a.id}" data-act="${a.id}" ${state.completed[a.id]?'checked':''}><label for="sel-${a.id}">${escapeHtml(pricedActivity(activityBody(a.t)))}${scheduleNote(a)==='horário confirmado'?'<span class="optional">CONFIRMADO</span>':''}${a.opt?'<span class="optional">OPCIONAL</span>':''}</label><span>${actIcon(a.t)}</span></div>`).join('')}</div>
     <div class="selected-tip"><img src="assets/godzuki-carousel/05-maquinista-do-shinkansen.png?v=gv2" alt="Godzuki"><div><b>Godzuki · Guia local</b><p>${escapeHtml(d.tip||'')}</p></div></div>
   </article>`;
 }
@@ -673,7 +680,7 @@ function renderEditor(){
 function renderEditorDayList(){const list=document.getElementById('editorDayList');if(!list)return;editorDayIndex=Math.min(Math.max(0,editorDayIndex),Math.max(0,DAYS.length-1));text('editorDayCount',DAYS.length);list.innerHTML=DAYS.map((d,i)=>`<button type="button" class="editor-day-item ${i===editorDayIndex?'active':''}" data-editor-day="${i}"><span>${i+1}</span><div><b>${escapeHtml(cleanTitle(d.title||'Novo dia'))}</b><small>${escapeHtml(d.date||'Sem data')} · ${escapeHtml(({other:'Outra',tokyo:'Tóquio',mountains:'Alpes',kansai:'Kansai'})[d.region]||d.region||'Outra')}</small></div></button>`).join('');list.querySelectorAll('[data-editor-day]').forEach(b=>b.addEventListener('click',()=>{captureDayForm();editorDayIndex=Number(b.dataset.editorDay);renderEditorDayList();renderDayEditor()}))}
 function renderDayEditor(){const d=DAYS[editorDayIndex];const form=document.getElementById('dayEditorForm');if(!form)return;form.classList.toggle('hidden',!d);if(!d)return;const vals={editDayId:d.id,editDayDate:d.date,editDayWeekday:d.wd,editDayRegion:d.region,editDayCost:d.cost,editDayHoliday:d.feriado||'',editDayTitle:d.title,editDaySub:d.sub,editDayHotel:d.hotel||'',editDayTransport:d.transport||'',editDayActivities:(d.acts||[]).map(a=>(a.opt?'? ':'')+a.t).join('\n'),editDayTip:d.tip||''};Object.entries(vals).forEach(([id,val])=>{const el=document.getElementById(id);if(el&&document.activeElement!==el)el.value=val??''})}
 function captureGeneralForm(){const m=tripData.meta;m.title=document.getElementById('editTripTitle').value.trim();m.countryCode=document.getElementById('editCountryCode').value.trim().toUpperCase();m.travelers=document.getElementById('editTravelers').value.trim();m.startDate=document.getElementById('editStartDate').value;m.endDate=document.getElementById('editEndDate').value;m.nextAction=document.getElementById('editNextAction').value.trim();m.godzukiTip=document.getElementById('editGodzukiTip').value.trim();m.routeSummary=document.getElementById('editRouteSummary').value.trim();m.greeting=`Olá, ${m.travelers}! 👋`;document.querySelectorAll('[data-flight-editor]').forEach(fs=>{const f=tripData.flights[fs.dataset.flightEditor];fs.querySelectorAll('[data-field]').forEach(input=>{const key=input.dataset.field;f[key]=(key==='route'||key==='times')?input.value.split(',').map(v=>v.trim()).filter(Boolean):input.value.trim()})})}
-function captureDayForm(){const d=DAYS[editorDayIndex];if(!d)return;d.date=document.getElementById('editDayDate').value.trim();d.wd=document.getElementById('editDayWeekday').value.trim();d.region=document.getElementById('editDayRegion').value;d.cost=Math.max(0,Number(document.getElementById('editDayCost').value)||0);const holiday=document.getElementById('editDayHoliday').value.trim();if(holiday)d.feriado=holiday;else delete d.feriado;d.title=document.getElementById('editDayTitle').value.trim();d.sub=document.getElementById('editDaySub').value.trim();d.hotel=document.getElementById('editDayHotel').value.trim();d.transport=document.getElementById('editDayTransport').value.trim();d.tip=document.getElementById('editDayTip').value.trim();d.acts=document.getElementById('editDayActivities').value.split('\n').map(x=>x.trim()).filter(Boolean).map((line,i)=>({id:`${d.id}${String.fromCharCode(97+i)}`,t:line.replace(/^\?\s*/,''),opt:/^\?\s*/.test(line)}))}
+function captureDayForm(){const d=DAYS[editorDayIndex];if(!d)return;d.date=document.getElementById('editDayDate').value.trim();d.wd=document.getElementById('editDayWeekday').value.trim();d.region=document.getElementById('editDayRegion').value;d.cost=Math.max(0,Number(document.getElementById('editDayCost').value)||0);const holiday=document.getElementById('editDayHoliday').value.trim();if(holiday)d.feriado=holiday;else delete d.feriado;d.title=document.getElementById('editDayTitle').value.trim();d.sub=document.getElementById('editDaySub').value.trim();d.hotel=document.getElementById('editDayHotel').value.trim();d.transport=document.getElementById('editDayTransport').value.trim();d.tip=document.getElementById('editDayTip').value.trim();const previous=d.acts;d.acts=document.getElementById('editDayActivities').value.split('\n').map(x=>x.trim()).filter(Boolean).map((line,i)=>({id:previous[i]?.id||crypto.randomUUID(),t:line.replace(/^\?\s*/,''),opt:/^\?\s*/.test(line)}))}
 function renumberDays(){DAYS.forEach((d,i)=>{d.id=i+1;d.acts=(d.acts||[]).map((a,j)=>({...a,id:`${i+1}${String.fromCharCode(97+j)}`}))});state.activeDay=Math.min(Math.max(1,state.activeDay),DAYS.length||1)}
 function clearEditorValidation(){document.querySelectorAll('.editor-invalid').forEach(el=>{el.classList.remove('editor-invalid');el.removeAttribute('aria-invalid');});const box=document.getElementById('editorValidationSummary');if(box){box.classList.add('hidden');box.innerHTML='';}}
 function validateEditor(){

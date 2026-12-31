@@ -125,7 +125,7 @@ window.makeBook=()=>{
  q('.mix-detail h3').textContent=cleanTitle(d.title)
  d.acts.forEach((a,i)=>{
  const b=make('button',state.completed[a.id]?'done':'','<span></span><time></time>')
- b.firstChild.textContent=(a.opt?"Opcional · ":"")+pricedActivity(a.t);b.lastChild.textContent=timelineLabel(d,a,i)
+ b.firstChild.textContent=(a.opt?"Opcional · ":"")+pricedActivity(activityBody(a.t));b.lastChild.textContent=timelineLabel(d,a,i)
  b.onclick=()=>{state.completed[a.id]=!state.completed[a.id];save();renderHome();makeBook()}
  q('.mix-list').append(b)
  })
