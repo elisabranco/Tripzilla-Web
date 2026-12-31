@@ -509,6 +509,10 @@
     const m=s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/); if(!m)return null;
     return `${m[3]||year}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
   }
+  window.refreshTripReservations=()=>{
+    tripData.reservations=reservationsSummary(travelVault.map(x=>({...x,reservation_date:x.date})));
+    renderDataDrivenChrome();
+  };
   function reservationsSummary(rows){
     rows=rows.filter(isPreparation);
     const groups={}; for(const r of rows){const k=r.type||'Outro';groups[k]=(groups[k]||0)+1}

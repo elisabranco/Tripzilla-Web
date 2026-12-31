@@ -104,7 +104,7 @@ window.mixStats=()=>{
 const book=q('#passbook'),pad=n=>String(n).padStart(2,'0')
 let index=0,region=0
 window.makeBook=()=>{
- const days=DAYS.filter(d=>!region||(d.id<7||d.id>=22?1:d.id<13?2:3)===region)
+ const days=DAYS.filter(d=>!region||(d.id<7||d.id>=21?1:d.id<13?2:3)===region)
  if(!days.length)return
  index=Math.min(index,days.length-1)
  const d=days[index],first=Math.floor(index/4)*4,saved=new Set(tripData.meta.albumDays||[])
@@ -125,7 +125,7 @@ window.makeBook=()=>{
  q('.mix-detail h3').textContent=cleanTitle(d.title)
  d.acts.forEach((a,i)=>{
  const b=make('button',state.completed[a.id]?'done':'','<span></span><time></time>')
- b.firstChild.textContent=pricedActivity(a.t);b.lastChild.textContent=timelineLabel(d,a,i)
+ b.firstChild.textContent=(a.opt?"Opcional · ":"")+pricedActivity(a.t);b.lastChild.textContent=timelineLabel(d,a,i)
  b.onclick=()=>{state.completed[a.id]=!state.completed[a.id];save();renderHome();makeBook()}
  q('.mix-list').append(b)
  })
