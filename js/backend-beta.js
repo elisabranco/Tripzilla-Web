@@ -510,6 +510,7 @@
     return `${m[3]||year}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
   }
   function reservationsSummary(rows){
+    rows=rows.filter(isPreparation);
     const groups={}; for(const r of rows){const k=r.type||'Outro';groups[k]=(groups[k]||0)+1}
     return{total:rows.length,categories:Object.entries(groups).map(([label,count])=>({icon:label==='Voo'?'✈':label==='Hotel'?'▰':'◆',label,count})),priorities:rows.filter(r=>!['confirmed','completed','cancelled'].includes(r.status)).slice(0,3).map(r=>({icon:'◆',name:r.title,detail:r.reservation_date||'Sem data',status:r.status||'Pendente'}))};
   }

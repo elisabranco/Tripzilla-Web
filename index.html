@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><style>@layer mix,journal,noite;</style><link rel="manifest" href="manifest.webmanifest?v=m1"><meta name="robots" content="noindex">
+<head><style>@layer field,mix,journal,noite;</style><link rel="manifest" href="manifest.webmanifest?v=m1"><meta name="robots" content="noindex">
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 <meta content="#faf8f3" name="theme-color"/>
@@ -172,7 +172,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 #pwDialog{width:min(90vw,370px);background:#fff8eb;color:#242421;border:0;border-radius:20px;padding:24px}
 #pwDialog::backdrop{background:#101010aa}
 
-</style><link rel="stylesheet" href="css/journal.css?v=m1"><link rel="stylesheet" href="css/mix.css?v=o2"></head>
+</style><link rel="stylesheet" href="css/journal.css?v=m1"><link rel="stylesheet" href="css/mix.css?v=o5"></head>
 <body>
 <div class="desktop-layout">
 <aside aria-label="Navegação lateral" class="desktop-sidebar" id="mobileNavigation">
@@ -330,7 +330,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 </article>
 </section>
 <article class="reservations-strip card">
-<div class="card-title-row"><h2><span class="title-icon">▣</span> RESERVAS CONFIRMADAS <em>0 reservas</em></h2><button class="pill-btn" data-nav="trip" data-trip-target="reservations" type="button">Ver todas →</button></div>
+<div class="card-title-row"><h2><span class="title-icon">▣</span> RESERVAS E DOCUMENTOS <em>0 reservas</em></h2><button class="pill-btn" data-nav="trip" data-trip-target="reservations" type="button">Ver todas →</button></div>
 <div class="reservation-stats">
 <div><span>▰</span><p>Hospedagens<b>8</b></p></div>
 <div><span>✈</span><p>Voos<b>0</b></p></div>
@@ -360,10 +360,10 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 </article>
 <div class="home-quick-column">
 <section aria-label="Resumo da viagem" class="metric-grid">
-<article class="metric-card"><span class="metric-icon shoe">◒</span><div><strong>25</strong><small>dias de viagem</small></div></article>
+<article class="metric-card"><span class="metric-icon shoe">◒</span><div><strong id="homeDays">25</strong><small>dias de viagem</small></div></article>
 <article class="metric-card"><span class="metric-icon stamp">♟</span><div><strong id="stampCount">0/120</strong><small>carimbos</small></div></article>
 <article class="metric-card"><span class="metric-icon star">★</span><div><strong id="discoveryCount">0/5</strong><small>descobertas</small></div></article>
-<article class="metric-card"><span class="metric-icon weather">✈</span><div><strong>0</strong><small>voos cadastrados</small></div></article>
+<article class="metric-card"><span class="metric-icon weather">✈</span><div><strong id="homeFlights">0</strong><small>voos cadastrados</small></div></article>
 </section>
 <div class="section-head shortcut-heading"><h2>Atalhos</h2><button class="text-btn" type="button">Editar</button></div>
 <section class="shortcut-grid">
@@ -521,7 +521,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 <article><span>◉</span><div><b>Bueiro artístico</b><small>350 m à frente no roteiro</small></div><button data-modal="manhole">Ver rota</button></article>
 </div>
 </section>
-<section class="view" id="collectionsView"><div id="passbook"></div>
+<section class="view" id="collectionsView"><div id="passbook"></div><section id="missionSection" hidden><h2>Durante a viagem</h2><div id="missionList"></div></section>
 <div class="screen-head"><div><p class="eyebrow">ÁLBUM DE EXPLORADOR</p><h2>Coleções</h2></div><span class="progress-pill" id="collectionProgress">0 itens</span></div>
 <div class="collection-grid">
 <button class="collection-card" data-collection="stamps"><span>♟</span><b>Carimbos</b><small><i id="stampsCollected">0</i> / 120</small></button>
@@ -669,7 +669,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 <article><small>Disponível</small><b id="remainingTotal">¥0</b><span id="remainingBrl">R$ 0</span></article>
 </div>
 <div class="allocation-status" id="allocationStatus"></div>
-<label class="rate-field">Câmbio · ¥ por R$ 1 <span id="rateAsOf"></span><input id="exchangeRate" min="1" step="0.1" type="number" value="31.5"/></label>
+<label class="rate-field">Câmbio · ¥ por R$ 1 <span id="rateAsOf"></span><input id="exchangeRate" min="1" step="0.001" type="number" value="31.5"/></label>
 <div class="budget-bars" id="budgetBars"></div>
 <form class="expense-form" id="expenseForm">
 <input id="expenseDesc" placeholder="Descrição do gasto" required=""/>
@@ -762,7 +762,7 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 <summary>Orçamento planejado</summary>
 <div class="editor-grid editor-grid-3 budget-settings-grid">
 <label>Orçamento total em R$<input id="editBudgetTargetBrl" min="0" step="100" type="number"/></label>
-<label>Cotação: ¥ por R$ 1<input id="editBudgetExchangeRate" min="1" step="0.1" type="number"/></label>
+<label>Cotação: ¥ por R$ 1<input id="editBudgetExchangeRate" min="1" step="0.001" type="number"/></label>
 <div class="budget-editor-summary"><small>Total convertido</small><b id="editBudgetTargetYen">¥0</b><span id="editBudgetAllocationMessage">Nenhuma categoria</span></div>
 </div>
 <div class="budget-editor-head"><div><b>Categorias do orçamento</b><small>Os valores em ienes são editáveis e podem ser redistribuídos a qualquer momento.</small></div><button class="secondary-btn" id="editorAddBudgetCategory" type="button">+ Nova categoria</button></div>
@@ -850,5 +850,5 @@ html:not(.signed25) #companionFab,html:not(.signed25) .app-shell,html:not(.signe
 
 <div class="connection-status hidden" id="connectionStatus" role="status">Você está offline. O roteiro salvo continua disponível.</div>
 <div class="app-toast" id="appToast" role="status" aria-live="polite" aria-atomic="true"><span class="app-toast-icon">✓</span><div><b id="appToastTitle">Tudo certo</b><small id="appToastText"></small></div></div>
-<script src="data/default-data.js?v=2.0.0-beta6"></script><script src="config.js?v=2.0.0-beta6"></script><script src="js/art25.js?v=o1"></script><script src="js/app.js?v=o4"></script><script src="js/supabase-2.121.0.js"></script><script src="js/offline.js?v=o1"></script><script src="js/backend-beta.js?v=o3"></script><script src="js/editorial.js?v=m1"></script><script src="js/edition25.js?v=o4"></script></body>
+<script src="data/default-data.js?v=2.0.0-beta6"></script><script src="config.js?v=2.0.0-beta6"></script><script src="js/art25.js?v=o1"></script><script src="js/app.js?v=o5"></script><script src="js/supabase-2.121.0.js"></script><script src="js/offline.js?v=o1"></script><script src="js/backend-beta.js?v=o5"></script><script src="js/editorial.js?v=m1"></script><script src="js/edition25.js?v=o5"></script></body>
 </html>

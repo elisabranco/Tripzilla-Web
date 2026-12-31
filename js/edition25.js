@@ -95,7 +95,7 @@ pass.textContent='Meu álbum ↗'
 window.mixStats=()=>{
  const counts=Object.entries(CHECKLIST).flatMap(([g,list])=>list.map((_,i)=>state.checklist[g+'-'+i]))
  text('mixTasks',counts.filter(Boolean).length+' de '+counts.length+' tarefas')
- text('mixDocs',travelVault.length+(travelVault.length===1?' registro':' registros'))
+ const docs=travelVault.filter(isPreparation).length; text('mixDocs',docs+(docs===1?' registro':' registros'))
  text('mixMoney',fmtYen(allocatedYen())+' distribuídos')
  info.querySelector('h2').textContent=tripData.meta.startDate>new Date().toLocaleDateString('sv-SE')?'Antes de partir':'Minha viagem'
 }
