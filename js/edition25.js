@@ -6,12 +6,23 @@
  const points=()=>[...tripData.map.hotels.map(h=>({...h,kind:'hotels'})),...tripData.map.discoveries.map(p=>({...p,kind:p.type}))]
  let frame,waiting=false,force=false
  function label(){caption.textContent=[currentDay()?.date,currentDay()?.title].filter(Boolean).join(' · ')}
+ let loader,timer
+ function clearLoad(){
+ clearTimeout(timer);loader?.remove();loader=null;waiting=false
+ }
+ function fail(message){
+ clearLoad();frame?.remove();frame=null
+ const retry=document.createElement('button')
+ retry.type='button';retry.textContent='Tentar novamente';retry.onclick=open
+ host.replaceChildren(message+' ',retry)
+ }
  function open(){
  label()
  if(!frame&&!waiting){
  waiting=true;host.textContent='Abrindo o mapa…'
- const script=document.createElement('script');script.src='js/map-postal.js?v=atlas1'
- script.onerror=()=>{waiting=false;host.textContent='Não foi possível abrir o mapa. Volte ao roteiro e tente outra vez.'}
+ const script=loader=document.createElement('script');script.src='js/map-postal.js?v=atlas2'
+ script.onerror=()=>{if(loader===script)fail('Não foi possível baixar o mapa. Confira a conexão.')}
+ timer=setTimeout(()=>fail('O mapa demorou para responder.'),25000)
  document.body.append(script)
  }else if(frame)requestAnimationFrame(()=>frame.contentWindow.syncDay?.(force))
  }
@@ -37,9 +48,15 @@
  return {
  updateStops,take(){const j=jump;jump=null;return j},
  switch(view){if(view==='map')open();else frame?.contentWindow.pauseGPS?.()},
- reset(){frame?.contentWindow.pauseGPS?.();frame?.remove();frame=null;waiting=false;jump=null;host.replaceChildren();caption.textContent=""},
- mount(html){if(!document.documentElement.classList.contains("signed25"))return;frame=document.createElement('iframe');frame.title='Mapa do roteiro';frame.allow='geolocation';frame.srcdoc=html;host.replaceChildren(frame)},
- height(h){frame.style.height=h+'px'},
+ reset(){clearLoad();frame?.contentWindow.pauseGPS?.();frame?.remove();frame=null;jump=null;host.replaceChildren();caption.textContent=""},
+ mount(html,script){
+ if(script!==loader)return
+ if(!document.documentElement.classList.contains('signed25'))return fail('Aguarde a viagem terminar de carregar.')
+ frame=document.createElement('iframe');frame.title='Mapa do roteiro';frame.allow='geolocation';frame.srcdoc=html;host.replaceChildren(frame)
+ },
+ ready(win){if(win===frame?.contentWindow)clearLoad()},
+ failed(win,message){if(win===frame?.contentWindow)fail(message)},
+ height(h){if(frame)frame.style.height=h+'px'},
  read:()=>({index:index(),theme:document.documentElement.dataset.theme,points:points()}),
  days:()=>DAYS,ref:i=>refs.indexOf(DAYS[i-1]?.date),points,
  select(i){if(DAYS[i-1]){state.activeDay=DAYS[i-1].id;save();renderToday();renderHome();label();frame.contentWindow.currentIndex=i}},

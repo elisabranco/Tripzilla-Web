@@ -1,11 +1,12 @@
-const CACHE='tripzilla-o11';
-const APP_SHELL=['./js/supabase-2.121.0.js','./js/offline.js?v=o1','./css/mix.css?v=o6','./css/journal.css?v=m1','./css/fuji.svg','./js/art25.js?v=o1','./js/edition25.js?v=o9','./css/editorial.css?v=noite1','./js/editorial.js?v=m1',
+const CACHE='tripzilla-o12';
+const APP_SHELL=['./js/supabase-2.121.0.js','./js/offline.js?v=o1','./css/mix.css?v=o6','./css/journal.css?v=m1','./css/fuji.svg','./js/art25.js?v=o1','./js/edition25.js?v=o12','./css/editorial.css?v=noite1','./js/editorial.js?v=m1',
   './','./index.html','./manifest.webmanifest?v=m1','./css/styles.css?v=2.0.0-beta6','./css/mobile-fix.css?v=2.0.0-beta6','./js/app.js?v=o9','./js/backend-beta.js?v=o10','./data/default-data.js?v=2.0.0-beta6','./config.js?v=2.0.0-beta6',
   './assets/logo-v187.png','./assets/logo-dark.png','./assets/godzuki.png?v=gv2','./assets/icon-192.png?v=gv2','./assets/icon-512.png?v=gv2',
   ...Array.from({length:15},(_,i)=>`./assets/godzuki-carousel/${String(i+1).padStart(2,'0')}-${['explorador','guia-do-japao','ninja','samurai','maquinista-do-shinkansen','chef-de-ramen','fotografo','onsen','festival-matsuri','alpinista-do-monte-fuji','colecionador-de-selos','planejador','especialista-em-orcamento','mochila-cheia-de-souvenirs','viagem-concluida'][i]}.png?v=gv2`)
 ];
 const MEDIA='tripzilla-trip-media-1'
-const FILES=['./js/map-postal.js?v=atlas1',...Array.from({length:25},(_,i)=>'./assets/atlas25/'+String(i+1).padStart(2,'0')+'.bin')]
+const REGIONS=["./assets/regions/fuji.bin","./assets/regions/himeji.bin","./assets/regions/kamakura.bin","./assets/regions/kyoto.bin","./assets/regions/mai.bin","./assets/regions/matsu.bin","./assets/regions/nagoya.bin","./assets/regions/nara.bin","./assets/regions/narai.bin","./assets/regions/nikko.bin","./assets/regions/osaka.bin","./assets/regions/shira.bin","./assets/regions/snow.bin","./assets/regions/taka.bin","./assets/regions/tokyo.bin"]
+const FILES=['./js/map-postal.js?v=atlas2',...Array.from({length:25},(_,i)=>'./assets/atlas25/'+String(i+1).padStart(2,'0')+'.bin'),...REGIONS]
 async function store(cache,path,force=false){
  if(!force&&await cache.match(path))return
  const response=await fetch(path,{cache:'reload'})
@@ -15,16 +16,18 @@ async function store(cache,path,force=false){
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const shell=await caches.open(CACHE)
  await Promise.all(APP_SHELL.map(path=>store(shell,path,true)))
- // Refresh the revised prints in existing offline downloads.
+ // Keep previously downloaded trips available when switching to regional files.
  const media=await caches.open(MEDIA)
- await Promise.all([14,15,19,21,22,23].map(async n=>{
-   const path=FILES[n]
-   if(await media.match(path))await store(media,path,true)
- }))
+ if(await media.match('./js/map-postal.js?v=atlas1')){
+  const queue=[FILES[0],...REGIONS]
+  async function worker(){while(queue.length)await store(media,queue.shift())}
+  await Promise.all([worker(),worker(),worker()])
+ }
  await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('tripzilla-')&&key!==CACHE&&key!==MEDIA)await caches.delete(key)
+ await (await caches.open(MEDIA)).delete('./js/map-postal.js?v=atlas1')
  await self.clients.claim()
 })()))
 self.addEventListener('message',event=>{
