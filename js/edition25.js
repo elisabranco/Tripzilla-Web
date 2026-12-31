@@ -6,9 +6,16 @@
  const points=()=>[...tripData.map.hotels.map(h=>({...h,kind:'hotels'})),...tripData.map.discoveries.map(p=>({...p,kind:p.type}))]
  let frame,waiting=false,force=false
  function label(){caption.textContent=[currentDay()?.date,currentDay()?.title].filter(Boolean).join(' · ')}
- let loader,timer
+ const google=document.createElement('a')
+ google.className='travelLink';google.target='_blank';google.rel='noopener noreferrer'
+ google.textContent='Google Maps ↗';google.style.cssText='white-space:nowrap;margin-left:auto;flex:none'
+ caption.after(google)
+ function center(p){
+ google.href=p?'https://www.google.com/maps/search/?api=1&query='+p.lat+','+(p.lng??p.lon):'https://www.google.com/maps/'
+ }
+ let timer
  function clearLoad(){
- clearTimeout(timer);loader?.remove();loader=null;waiting=false
+ clearTimeout(timer);waiting=false
  }
  function fail(message){
  clearLoad();frame?.remove();frame=null
@@ -20,10 +27,12 @@
  label()
  if(!frame&&!waiting){
  waiting=true;host.textContent='Abrindo o mapa…'
- const script=loader=document.createElement('script');script.src='js/map-postal.js?v=atlas2'
- script.onerror=()=>{if(loader===script)fail('Não foi possível baixar o mapa. Confira a conexão.')}
+ center(art25.stops[refs.indexOf(currentDay()?.date)]?.[jump?.stop||0])
  timer=setTimeout(()=>fail('O mapa demorou para responder.'),25000)
- document.body.append(script)
+ frame=document.createElement('iframe')
+ frame.title='Mapa do roteiro';frame.allow='geolocation'
+ frame.src='atlas.html?v=3'
+ host.replaceChildren(frame)
  }else if(frame)requestAnimationFrame(()=>frame.contentWindow.syncDay?.(force))
  }
  const selectStop=document.getElementById('stopPicker')
@@ -47,13 +56,9 @@
  text('totalDays',DAYS.length)
  return {
  updateStops,take(){const j=jump;jump=null;return j},
- switch(view){if(view==='map')open();else frame?.contentWindow.pauseGPS?.()},
+ switch(view){if(view==='map')open();else frame?.contentWindow?.pauseGPS?.()},
  reset(){clearLoad();frame?.contentWindow.pauseGPS?.();frame?.remove();frame=null;jump=null;host.replaceChildren();caption.textContent=""},
- mount(html,script){
- if(script!==loader)return
- if(!document.documentElement.classList.contains('signed25'))return fail('Aguarde a viagem terminar de carregar.')
- frame=document.createElement('iframe');frame.title='Mapa do roteiro';frame.allow='geolocation';frame.srcdoc=html;host.replaceChildren(frame)
- },
+ center,
  ready(win){if(win===frame?.contentWindow)clearLoad()},
  failed(win,message){if(win===frame?.contentWindow)fail(message)},
  height(h){if(frame)frame.style.height=h+'px'},
